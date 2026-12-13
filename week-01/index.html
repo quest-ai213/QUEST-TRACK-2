@@ -46,28 +46,10 @@
   #toast { font-size: 24px; font-weight: bold; color: #fff2c4; opacity: 0; transition: opacity .3s; text-align: center; max-width: 92vw; width: max-content; background: rgba(5,10,30,.5); border-radius: 12px; padding: 4px 16px; }
   #toast:empty { display: none; }
 
-  #meters { left: 14px; bottom: 14px; width: 250px; display: none; flex-direction: column; gap: 9px; background: rgba(5,10,30,.6); border-radius: 12px; padding: 10px 12px; }
-  .m .lab { font-size: 14px; display: flex; justify-content: space-between; }
-  .bar { height: 12px; background: rgba(255,255,255,.15); border-radius: 6px; overflow: hidden; margin-top: 4px; }
-  .bar i { display: block; height: 100%; width: 100%; border-radius: 6px; transition: width .15s; }
-  #stamBar { background: linear-gradient(90deg,#ffb23a,#7be04a); }
-  #beardBar { background: linear-gradient(90deg,#8fd0ff,#ffffff); }
-  .m.low .bar { animation: blink .5s infinite alternate; }
-  .m.low .lab { color: #ff8a7a; }
-  .m.gain .bar { box-shadow: 0 0 12px 3px rgba(255,255,160,.9); }
-  @keyframes blink { from { opacity: 1; } to { opacity: .35; } }
   .gainTxt { position: fixed; font-size: 22px; font-weight: bold; color: #b8ff8a; text-shadow: 0 2px 4px #000; pointer-events: none; animation: floatUp 1.2s ease-out forwards; z-index: 5; }
   .gainTxt.bad { color: #ff8a7a; }
   @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-46px); } }
 
-  #bag { right: 14px; bottom: 14px; display: none; gap: 8px; position: fixed; background: rgba(5,10,30,.6); border-radius: 12px; padding: 8px; align-items: center; }
-  #bag .t { font-size: 12px; color: #ffe9a8; writing-mode: vertical-rl; letter-spacing: 2px; }
-  #bag button { font-family: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,.12); border: 2px solid rgba(255,255,255,.25); border-radius: 10px; padding: 6px 10px; cursor: pointer; min-width: 84px; line-height: 1.35; }
-  #bag button kbd { display: inline-block; background: #fff; color: #222; border-radius: 4px; padding: 0 5px; font-size: 12px; margin-right: 3px; font-family: inherit; }
-  #bag button b { color: #ffd76a; font-size: 16px; }
-  #bag button.empty { opacity: .35; cursor: default; }
-  #bag button.hint { border-color: #ffd76a; animation: pulse .6s infinite alternate; }
-  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.08); background: rgba(255,215,106,.35); } }
 
   #frost { background: radial-gradient(ellipse at center, rgba(200,230,255,0) 30%, rgba(190,225,255,.7) 100%); }
   #flash { background: radial-gradient(ellipse at center, rgba(40,25,15,0) 25%, rgba(30,18,10,.85) 100%); }
@@ -84,7 +66,7 @@
   .card button:hover { background: #ee4b4b; }
   .snack { color: #ffb86a; font-weight: bold; }
   @media (max-width: 960px) { #goal.top { top: 100px; max-width: 80vw; } }
-  @media (max-width: 700px) { #help { font-size: 11px; max-width: 220px; } #goal { top: 84px; font-size: 13px; } #goal.top { top: 100px; } #meters { width: 190px; } #bag button { min-width: 64px; font-size: 12px; } #prompt { font-size: 17px; } #toast { font-size: 18px; } #msgs { bottom: 170px; } }
+  @media (max-width: 700px) { #help { font-size: 11px; max-width: 220px; } #goal { top: 84px; font-size: 13px; } #goal.top { top: 100px; } #prompt { font-size: 17px; } #toast { font-size: 18px; } #msgs { bottom: 170px; } }
   @media (max-width: 520px) {
     #help { display: none; }
     #compass { left: 12px; transform: none; top: 12px; }
@@ -92,11 +74,6 @@
     #topbar { top: 12px; right: 8px; }
     #stats { font-size: 13px; padding: 5px 9px; }
     #dawn .track { width: 90px; }
-    #meters { left: 8px; right: 8px; width: auto; bottom: 74px; flex-direction: row; gap: 12px; }
-    #meters .m { flex: 1; }
-    #bag { left: 8px; right: 8px; bottom: 8px; justify-content: space-between; }
-    #bag .t { display: none; }
-    #bag button { flex: 1; min-width: 0; padding: 4px 4px; font-size: 12px; }
     #msgs { bottom: 150px; }
     .card h1 { font-size: 26px; }
   }
@@ -114,16 +91,6 @@
 <div id="compass" class="hud"><div id="arrowWrap"><div id="arrow">▲</div></div><div id="dist"></div></div>
 <div id="goal" class="hud"></div>
 <div id="msgs" class="hud"><div id="toast"></div><div id="prompt"></div></div>
-<div id="meters" class="hud">
-  <div class="m" id="mStam"><div class="lab"><span>💪 체력</span><span id="stamTxt"></span></div><div class="bar"><i id="stamBar"></i></div></div>
-  <div class="m" id="mBeard"><div class="lab"><span>🧔 수염</span><span id="beardTxt"></span></div><div class="bar"><i id="beardBar"></i></div></div>
-</div>
-<div id="bag">
-  <span class="t">산타 가방</span>
-  <button data-item="cookie" id="b_cookie"><kbd>1</kbd>🍪 쿠키<br><b>0</b>개</button>
-  <button data-item="vita" id="b_vita"><kbd>2</kbd>🍊 비타500<br><b>0</b>개</button>
-  <button data-item="milk" id="b_milk"><kbd>3</kbd>🥛 우유<br><b>0</b>개</button>
-</div>
 <div id="bubbles"></div>
 <div id="fade" class="fx"></div>
 
@@ -131,23 +98,20 @@
   <div class="card">
     <h1>🎅 산타의 도시 배달</h1>
     <p>크리스마스 이브! 루돌프 썰매를 타고 불빛 가득한 <b>도시의 빌딩 숲</b>을 날아<br>빛기둥이 솟은 <b>아파트 7곳</b>의 옥상 <b>배관 입구로 다이빙</b>하세요.<br>배관 안은 <b>미로</b>예요! 아이들도 부모님도 모두 쿨쿨~ 잠들어 있어요 😴</p>
-    <p>부모님이 산타를 위해 <span class="snack">🍪 쿠키 · 🍊 비타500 · 🥛 우유</span>를 놓아 두셨대요.<br>쿠키와 비타500으로 <b>체력</b>을, 우유로 <b>수염</b>을 지켜요!</p>
+    <p>부모님이 산타를 위해 <span class="snack">🥛 우유</span>를 놓아 두셨대요.<br>하늘과 집 안에서 <b>우유를 12개 이상</b> 모으면 별을 더 받아요!</p>
     <ul>
       <li>하늘에서: <b>A / D</b> (←/→) 방향 · <b>W / S</b> (↑/↓) 위·아래 · <b>Shift</b> 부스트 — 건물에 부딪히지 않게!</li>
       <li>옥상 배관 입구의 <b>초록 링</b>이 맞춰지면 <b>Space</b> → 다이빙!</li>
       <li>배관 안에서: <b>W / A / S / D 키</b>로 기어가거나, 화면 아무 데나 <b>랜덤으로 뜨는 버블을 마우스로 클릭</b>해도 돼요. 🏠 초록 출구까지 미로를 찾아가요 (뜨거운 김 밸브 조심!)</li>
-      <li>집 안에서: <b>WASD</b> 걷기 · <b>E / Space</b> → 간식 챙기기 · 선물 놓기 · 배관으로 나가기</li>
-      <li><b>1 / 2 / 3</b> 키 → 가방에서 쿠키 · 비타500 · 우유 꺼내 먹기 · 하늘의 ⭐ 별 고리를 지나면 체력 회복, 떠 있는 간식도 주울 수 있어요</li>
-      <li>날아다니면 체력과 수염이 계속 줄어요 (부스트·눈보라는 더 빨리!) · <b>P</b> 일시정지</li>
+      <li>집 안에서: <b>WASD</b> 걷기 · <b>E / Space</b> → 우유 챙기기 · 선물 놓기 · 배관으로 나가기</li>
+      <li>하늘에 떠 있는 🥛 우유와 ⭐ 별 고리를 지나가면 모을 수 있어요 · 눈보라 속에선 느려지고, 뜨거운 김에 닿으면 깜짝 놀라요</li>
+      <li><b>P</b> 일시정지</li>
     </ul>
     <button id="startBtn">출발하기! (Enter)</button>
   </div>
 </div>
 <div id="pause" class="screen hidden">
   <div class="card"><h1>잠깐 멈춤</h1><p>계속하려면 버튼을 누르거나 P 키를 누르세요.</p><button id="resumeBtn">계속하기</button></div>
-</div>
-<div id="over" class="screen hidden">
-  <div class="card"><h1 id="overTitle"></h1><p id="overText"></p><button id="retryBtn">푹 쉬었다가 다시 출발! (Enter)</button></div>
 </div>
 <div id="loadErr" class="screen hidden">
   <div class="card"><h1>앗, 게임을 켜지 못했어요 😢</h1><p id="loadErrText"></p><button onclick="location.reload()">다시 불러오기</button></div>
@@ -180,48 +144,34 @@ const T = {
   BOOST: 1.55,         // Shift 부스트 배율
   TURN: 1.75,          // 회전 속도
   CLIMB: 16,           // 위아래 속도
-  STAM_FLY: 2.5,       // 날아가는 동안 초당 체력 소모
-  STAM_BOOST: 5.0,     // 부스트 중 추가 체력 소모
-  BEARD_FLY: 1.5,      // 찬바람에 초당 수염 손상
-  BEARD_BOOST: 2.0,    // 부스트 중 추가 수염 손상
-  STORM_STAM: 3.0,     // 눈보라 안에서 추가 체력 소모
-  STORM_BEARD: 5.0,    // 눈보라 안에서 추가 수염 손상
-  DIVE_STAM: 10,       // 다이빙 한 번에 드는 체력
-  RISE_STAM: 8,        // 배관을 타고 올라올 때 드는 체력
-  HOP_STAM: 0.8,       // 배관에서 한 칸 기어갈 때 드는 체력
-  STEAM_BEARD: 10,     // 뜨거운 김에 데면 줄어드는 수염
-  RING_STAM: 6,        // 별 고리를 통과하면 회복되는 체력
-  COOKIE: 16, VITA: 40, MILK: 28,   // 간식 회복량
-  REST_PENALTY: 20,    // 지쳐서 쉬면 늘어나는 시간(초)
-  REST_METER: 60,      // 쉬고 나서 회복되는 체력/수염
+  STORM_SLOW: 0.55,    // 눈보라 안에서는 썰매가 이만큼으로 느려져요
+  STEAM_STUN: 0.7,     // 뜨거운 김에 놀라 잠깐 멈추는 시간(초)
+  MILK_STAR: 12,       // 우유를 이만큼 모으면 별 하나 더! (집 안 7개 + 하늘에서 5개 이상)
   DIVE_R: 8,           // 배관 입구 바로 위에서 이 거리(가로) 안이면 다이빙 가능
   DIVE_PERFECT: 2.6,   // 이 거리 안에서 뛰면 "완벽한 다이빙!"
   DIVE_MIN_H: 1.5,      // 배관 입구보다 이만큼은 높이 있어야 해요 (너무 낮으면 지붕에 부딪혀요)
   DIVE_MAX_H: 34,      // 배관 입구보다 이만큼 이하로 낮아야 해요 (너무 높으면 못 닿아요)
 };
 const ITEMS = {
-  cookie: { name: '쿠키',   obj: '쿠키를',   emoji: '🍪', stat: 'stamina', amt: T.COOKIE, label: '체력' },
-  vita:   { name: '비타500', obj: '비타500을', emoji: '🍊', stat: 'stamina', amt: T.VITA,   label: '체력' },
-  milk:   { name: '우유',   obj: '우유를',   emoji: '🥛', stat: 'beard',   amt: T.MILK,   label: '수염' },
+  milk: { name: '우유', obj: '우유를', emoji: '🥛' },
 };
-const ITEM_KEYS = { Digit1: 'cookie', Numpad1: 'cookie', Digit2: 'vita', Numpad2: 'vita', Digit3: 'milk', Numpad3: 'milk' };
 
 const START = { x: 22, y: 46, z: 96, yaw: 0 };         // 큰길 위에서 출발!
 const TITLE = { x: 0, y: 135, z: 0 };                   // 타이틀 화면에서는 도시 위를 빙글빙글
 const HOUSES = [   // 배달할 아파트 7곳 (길 사이 블록의 한가운데에 서 있어요)
-  { x: -132, z: -176, w: 18, d: 18, h: 44, c: 0xe3a0a0, name: '분홍 아파트', supply: { cookie: 1, milk: 1 },
-    note: ['산타 할아버지, 고마워요!', '쿠키 드시고 힘내세요 🍪'] },
-  { x: 88,   z: -132, w: 18, d: 18, h: 52, c: 0x9cc0e6, name: '파랑 아파트', supply: { vita: 1, cookie: 1, milk: 1 },
+  { x: -132, z: -176, w: 18, d: 18, h: 44, c: 0xe3a0a0, name: '분홍 아파트', supply: { milk: 1 },
+    note: ['산타 할아버지, 고마워요!', '식탁에 우유 놓아 뒀어요 🥛'] },
+  { x: 88,   z: -132, w: 18, d: 18, h: 52, c: 0x9cc0e6, name: '파랑 아파트', supply: { milk: 1 },
     note: ['메리 크리스마스! 🎄', '따뜻한 우유 한 잔 하세요'] },
-  { x: 176,  z: 44,   w: 18, d: 18, h: 40, c: 0xe6d49c, name: '노랑 아파트', supply: { cookie: 2, milk: 1 },
-    note: ['올해도 와 주셔서 감사해요', '쿠키 많이 구웠어요 🍪🍪'] },
-  { x: 0,    z: 176,  w: 18, d: 18, h: 56, c: 0xa6e0a6, name: '초록 아파트', supply: { vita: 1, cookie: 1, milk: 1 },
-    note: ['루돌프도 함께 쉬어 가세요', '비타500 드시고 힘내요!'] },
-  { x: -176, z: 88,   w: 18, d: 18, h: 48, c: 0xcfa6e0, name: '보라 아파트', supply: { vita: 1, cookie: 1, milk: 1 },
+  { x: 176,  z: 44,   w: 18, d: 18, h: 40, c: 0xe6d49c, name: '노랑 아파트', supply: { milk: 1 },
+    note: ['올해도 와 주셔서 감사해요', '따끈한 우유 한 잔 어때요? 🥛'] },
+  { x: 0,    z: 176,  w: 18, d: 18, h: 56, c: 0xa6e0a6, name: '초록 아파트', supply: { milk: 1 },
+    note: ['루돌프도 함께 쉬어 가세요', '우유 마시고 힘내요! 🥛'] },
+  { x: -176, z: 88,   w: 18, d: 18, h: 48, c: 0xcfa6e0, name: '보라 아파트', supply: { milk: 1 },
     note: ['거의 다 왔어요! 힘내세요 🦌', '배관 타느라 고생 많으셨죠?'] },
-  { x: -44,  z: 0,    w: 18, d: 18, h: 62, c: 0xe6b27a, name: '주황 타워',   supply: { cookie: 1, vita: 1, milk: 1 },
-    note: ['도시 한가운데 높은 곳까지!', '식탁에 간식 놓아 뒀어요 🎄'] },
-  { x: 176,  z: -88,  w: 18, d: 18, h: 42, c: 0x9ce0d6, name: '하늘 아파트', supply: { vita: 1, cookie: 1, milk: 1 },
+  { x: -44,  z: 0,    w: 18, d: 18, h: 62, c: 0xe6b27a, name: '주황 타워',   supply: { milk: 1 },
+    note: ['도시 한가운데 높은 곳까지!', '식탁에 우유 놓아 뒀어요 🎄'] },
+  { x: 176,  z: -88,  w: 18, d: 18, h: 42, c: 0x9ce0d6, name: '하늘 아파트', supply: { milk: 1 },
     note: ['마지막 집이에요! 조금만 더!', '수고하셨어요, 산타 할아버지 🎅'] },
 ];
 const STORMS = [
@@ -316,15 +266,6 @@ function emojiSprite(txt, size = 1, color = '#fff') {
   });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   s.scale.set(size, size, 1); return s;
-}
-function vitaSprite(size = 1) {
-  const tex = spriteTex('vita', 256, 128, g => {
-    g.fillStyle = '#ff8a00'; g.beginPath(); g.roundRect ? g.roundRect(8, 24, 240, 80, 28) : g.rect(8, 24, 240, 80); g.fill();
-    g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.font = 'bold 54px "Malgun Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('비타500', 128, 66);
-  });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
-  s.scale.set(size * 2, size, 1); return s;
 }
 function glowTex(r, g2, b) {
   return spriteTex(`glow${r}${g2}${b}`, 64, 64, g => {
@@ -1066,7 +1007,7 @@ const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xfffff
 snow.frustumCulled = false; sky.add(snow);
 const fxSky = makeFX(sky, 520, 0.8);
 const rig = buildSleighRig(); sky.add(rig.group);
-// ---- 도시 위의 보너스: 별 고리(통과하면 체력 회복) · 하늘에 떠 있는 간식 ----
+// ---- 도시 위의 보너스: 별 고리 · 하늘에 떠 있는 우유 ----
 const RINGS = [];
 {
   const rng = mulberry32(99);
@@ -1087,32 +1028,31 @@ function placePick(p) {
   p.grp.position.set(p.x, p.y, p.z); p.grp.visible = true; p.on = true;
 }
 {
-  const types = ['cookie', 'vita', 'milk', 'cookie', 'vita', 'milk', 'cookie', 'milk', 'vita', 'cookie', 'milk', 'vita'];
-  for (const type of types) {
+  for (let n = 0; n < 10; n++) {
+    const type = 'milk';
     const grp = new THREE.Group(); sky.add(grp);
-    const icon = type === 'vita' ? vitaSprite(3.6) : emojiSprite(ITEMS[type].emoji, 3.6); grp.add(icon);
+    const icon = emojiSprite(ITEMS[type].emoji, 3.6); grp.add(icon);
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 230, 150), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 })); gl.scale.set(9, 9, 1); grp.add(gl);
     const p = { type, grp, icon, on: true, cd: 0, ph: Math.random() * 6 }; placePick(p); PICKS.push(p);
   }
 }
-// 썰매가 고리를 통과하거나 간식에 닿았는지 확인
+// 썰매가 고리를 통과하거나 우유에 닿았는지 확인
 function collectStuff() {
   for (const r of RINGS) {
     if (r.cd > 0) continue;
     const along = r.axisZ ? S.z - r.z : S.x - r.x, lat = Math.hypot(r.axisZ ? S.x - r.x : S.z - r.z, S.y + 0.8 - r.y);
     if (r.prev !== null && r.prev * along <= 0 && Math.abs(along) < 8 && lat < 7.4) {
       r.cd = 45; r.grp.visible = false; G.rings++;
-      G.stamina = Math.min(100, G.stamina + T.RING_STAM); popGain('stamina', `+${T.RING_STAM}`);
-      sfx.sparkle(); fxSky.burst(S.x, S.y + 1, S.z, 34, 9, GOLD, 1.1, 1); toast('⭐ 별 고리 통과! 체력이 조금 회복돼요');
+      sfx.sparkle(); fxSky.burst(S.x, S.y + 1, S.z, 34, 9, GOLD, 1.1, 1); toast(`⭐ 별 고리 통과! (${G.rings}개)`);
     }
     r.prev = along;
   }
   for (const p of PICKS) {
     if (!p.on) continue;
     if (Math.hypot(S.x - p.x, S.y + 1 - p.y, S.z - p.z) < 6.5) {
-      p.on = false; p.grp.visible = false; p.cd = 40; G.bag[p.type]++; sfx.pop();
-      fxSky.burst(p.x, p.y, p.z, 22, 6, GOLD, 0.9, 1); const d = ITEMS[p.type];
-      toast(`${d.emoji} 하늘에서 ${d.obj} 주웠어요! (${{ cookie: '1', vita: '2', milk: '3' }[p.type]}번 키)`);
+      p.on = false; p.grp.visible = false; p.cd = 40; G.milk++; popGain('+1 🥛'); sfx.pop();
+      fxSky.burst(p.x, p.y, p.z, 22, 6, GOLD, 0.9, 1); 
+      toast(`🥛 하늘에서 우유를 주웠어요! (모은 우유 ${G.milk}개)`);
     }
   }
 }
@@ -1165,23 +1105,10 @@ const TREE = { x: 5.8, z: -3.7 };
 const GIFT_SPOT = { x: 5.6, z: -1.8 };
 const FIRE_SPOT = { x: 0, z: -4.7 };
 
-function makeItem(type) {
+function makeItem() {
   const g = new THREE.Group();
-  if (type === 'cookie') {
-    put(cyl(0.44, 0.38, 0.06, mat(0xe8eef8)), 0, 0.03, 0, g);
-    [[-0.17, 0.1], [0.19, 0.06], [0, -0.2]].forEach(([x, z], i) => {
-      put(cyl(0.21, 0.21, 0.08, mat(0xc98a45)), x, 0.1, z, g);
-      for (let k = 0; k < 4; k++) put(sph(0.035, mat(0x3a2010), 1, 1, 1, 6), x + Math.cos(k * 1.7 + i) * 0.1, 0.15, z + Math.sin(k * 1.7 + i) * 0.1, g);
-    });
-  } else if (type === 'vita') {
-    put(cyl(0.15, 0.16, 0.44, mat(0x6b3a12, { roughness: .3 })), 0, 0.22, 0, g);
-    put(cyl(0.08, 0.14, 0.14, mat(0x6b3a12, { roughness: .3 })), 0, 0.5, 0, g);
-    put(cyl(0.085, 0.085, 0.05, mat(0xe3b44c, { metalness: .5 })), 0, 0.6, 0, g);
-    put(cyl(0.162, 0.162, 0.2, mat(0xff8a00)), 0, 0.2, 0, g);
-  } else {
-    put(cyl(0.2, 0.16, 0.46, new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.45, roughness: .2 })), 0, 0.23, 0, g);
-    put(cyl(0.185, 0.155, 0.36, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x555555 })), 0, 0.19, 0, g);
-  }
+  put(cyl(0.2, 0.16, 0.46, new THREE.MeshStandardMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.45, roughness: .2 })), 0, 0.23, 0, g);
+  put(cyl(0.185, 0.155, 0.36, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x555555 })), 0, 0.19, 0, g);
   g.scale.setScalar(1.7);
   return g;
 }
@@ -1329,11 +1256,11 @@ function buildHouse(hi) {
   put(box(TABLE.w + 0.3, 0.02, TABLE.d + 0.3, mat(0xf0e8d8)), 0, 1.09, 0, tbl);
   obs.push({ x: TABLE.x, z: -5.55, w: TABLE.w, d: 2.9, h: 1.1 });      // 식탁 (벽까지 막아서 뒤로 못 들어가요)
   obs.push({ x: -3.05, z: -5.9, w: 0.9, d: 2.2, h: 1.1 });              // 식탁과 벽난로 사이 틈
-  const list = []; for (const t of ['vita', 'cookie', 'milk']) for (let n = 0; n < (def.supply[t] || 0); n++) list.push(t);
+  const list = []; for (const t of ['milk']) for (let n = 0; n < (def.supply[t] || 0); n++) list.push(t);
   list.forEach((type, i) => {
     const x = TABLE.x + (i - (list.length - 1) / 2) * 1.35 + 0.35, z = TABLE.z + 0.1;
-    const mesh = makeItem(type); mesh.position.set(x, 1.1, z); s.add(mesh);
-    const lab = type === 'vita' ? vitaSprite(0.8) : emojiSprite(ITEMS[type].emoji, 0.95);
+    const mesh = makeItem(); mesh.position.set(x, 1.1, z); s.add(mesh);
+    const lab = emojiSprite(ITEMS[type].emoji, 0.95);
     lab.position.set(x, 3.0, z); s.add(lab);
     items.push({ type, x, z, mesh, lab, got: false, y0: 3.0, ph: i * 1.3 });
   });
@@ -1396,9 +1323,9 @@ function placeGiftModels() {
 // =====================================================================
 //  게임 상태
 // =====================================================================
-const G = { stamina: 100, beard: 100, bag: { cookie: 0, vita: 0, milk: 0 }, delivered: 0, rests: 0, time: 0, hits: 0, perfect: 0, perfectDives: 0, rings: 0, dawnToast: false };
+const G = { milk: 0, delivered: 0, time: 0, hits: 0, perfect: 0, perfectDives: 0, rings: 0, dawnToast: false };
 const S = { x: TITLE.x, y: TITLE.y, z: TITLE.z, yaw: START.yaw, speed: 14, vy: 0, yawRate: 0, pitchVis: 0, roll: 0, gallop: 0 };
-let mode = 'title', started = false, paused = false, curScene = sky, curHouse = null, house = null, failFrom = '', inStorm = 0, bellT = 0, breathT = 0, stepT = 0, canDive = null, divePerfect = false, diveOff = 99, diveWarn = false;
+let mode = 'title', started = false, paused = false, curScene = sky, curHouse = null, house = null, inStorm = 0, bellT = 0, breathT = 0, stepT = 0, canDive = null, divePerfect = false, diveOff = 99;
 const keys = {}; let actionQ = false;
 const camPos = new THREE.Vector3(0, 40, 60), camLook = new THREE.Vector3(0, 30, 0), camUp = new THREE.Vector3(0, 1, 0);
 let camFov = 62, shake = 0, toastTimer = 0, titleAngle = 0, winT = 0, houseKd = 1;
@@ -1411,7 +1338,7 @@ function poseSanta(kind) {
   if (kind === 'dive') { u.arms.forEach(a => a.rotation.set(-3.0, 0, 0)); u.elbows.forEach(e => e.rotation.x = 0); u.legs.forEach((l, i) => { l.rotation.x = 0.22; l.rotation.z = (i ? 1 : -1) * 0.05; }); u.knees.forEach(k => k.rotation.x = 0.25); }
   else if (kind === 'jump') { u.arms.forEach(a => a.rotation.set(-2.7, 0, 0)); u.elbows.forEach(e => e.rotation.x = -0.2); u.legs.forEach(l => { l.rotation.x = 0.2; l.rotation.z = 0; }); u.knees.forEach(k => k.rotation.x = 0.25); }
   else { u.arms.forEach(a => a.rotation.set(0, 0, 0)); u.elbows.forEach(e => e.rotation.x = -0.2); u.legs.forEach(l => { l.rotation.x = 0; l.rotation.z = 0; }); u.knees.forEach(k => k.rotation.x = 0); }
-  u.model.position.y = 0;
+  u.model.position.y = 0; u.model.rotation.set(0, 0, 0); u.head.rotation.set(0, 0, 0); u.sack.rotation.set(0, 0, 0);
 }
 poseSanta('stand');
 
@@ -1429,9 +1356,9 @@ const setFade = v => $('fade').style.opacity = clamp(v, 0, 1);
 function toast(msg, sec = 2.2) { $('toast').textContent = msg; $('toast').style.opacity = 1; toastTimer = sec; }
 function setHelp(html) { $('help').innerHTML = html; }
 function setPrompt(t, c = '') { const p = $('prompt'); if (p.textContent !== t) p.textContent = t; if (p.className !== c) p.className = c; }
-const HELP_FLY = '<b>A/D</b> 방향 · <b>W/S</b> 위아래 · <b>Shift</b> 부스트<br><b>Space(E)</b> 옥상 배관 링 위에서 다이빙<br>건물을 피하고 ⭐ 고리를 지나요 · <b>1 2 3</b> 간식 · <b>P</b> 멈춤';
+const HELP_FLY = '<b>A/D</b> 방향 · <b>W/S</b> 위아래 · <b>Shift</b> 부스트<br><b>Space(E)</b> 옥상 배관 링 위에서 다이빙<br>건물을 피하고 ⭐ 고리를 지나요 · 🥛 우유를 모아요 · <b>P</b> 멈춤';
 const HELP_PIPE = '<b>W/A/S/D</b> 키를 누르거나 떠 있는 <b>버블을 클릭</b>!<br>그 방향으로 한 칸 기어가요 (꾹 누르면 계속) · 🏠 초록 출구를 찾아요<br>뜨거운 김 ♨ 은 박자를 맞춰 지나가요';
-const HELP_HOUSE = '<b>WASD</b> 걷기 · <b>E / Space</b> 하기<br><b>1 2 3</b> 간식 먹기 · 모두 쿨쿨 자고 있어요 😴';
+const HELP_HOUSE = '<b>WASD</b> 걷기 · <b>E / Space</b> 하기<br>식탁의 🥛 우유를 챙겨요 · 모두 쿨쿨 자고 있어요 😴';
 
 // =====================================================================
 //  입력
@@ -1442,16 +1369,14 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (e.repeat) return;
   if (!started) { if (e.code === 'Enter' || e.code === 'Space') $('startBtn').click(); return; }
-  if (mode === 'over') { if (e.code === 'Enter') resumeAfterFail(); return; }   // 연타하던 키로 실수로 넘기지 않게 Enter 만
   if (mode === 'win') { if (e.code === 'Enter') location.reload(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { setPaused(!paused); return; }
   if (paused) return;
   if (e.code === 'KeyE' || e.code === 'Space') actionQ = true;
-  if (ITEM_KEYS[e.code]) useItem(ITEM_KEYS[e.code]);
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (started && !paused && mode !== 'over' && mode !== 'win') setPaused(true); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused && mode !== 'over' && mode !== 'win') setPaused(true); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (started && !paused && mode !== 'win') setPaused(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && started && !paused && mode !== 'win') setPaused(true); });
 const kLeft = () => keys.KeyA || keys.ArrowLeft, kRight = () => keys.KeyD || keys.ArrowRight, kUp = () => keys.KeyW || keys.ArrowUp, kDown = () => keys.KeyS || keys.ArrowDown, kBoost = () => keys.ShiftLeft || keys.ShiftRight;
 function setPaused(v) {
   paused = v; needsRedraw = true; $('pause').classList.toggle('hidden', !v);
@@ -1459,77 +1384,19 @@ function setPaused(v) {
 }
 $('startBtn').onclick = () => { ac(); if (AC && AC.resume) AC.resume(); startGame(); };
 $('resumeBtn').onclick = () => setPaused(false);
-$('retryBtn').onclick = () => resumeAfterFail();
-$('bag').addEventListener('mousedown', e => e.preventDefault());
-$('bag').addEventListener('click', e => { const b = e.target.closest('button'); if (b) useItem(b.dataset.item); });
 
 // =====================================================================
-//  체력 · 수염 · 간식
+//  우유 보너스 · 효과
 // =====================================================================
-function popGain(which, txt, bad) {
-  const box = $(which === 'stamina' ? 'mStam' : 'mBeard'), r = box.getBoundingClientRect();
-  const el = document.createElement('div'); el.className = 'gainTxt' + (bad ? ' bad' : ''); el.textContent = txt;
-  el.style.left = Math.min(r.right + 10, innerWidth - 56) + 'px'; el.style.top = (r.top - 4) + 'px';   // 막대 오른쪽 옆에 띄워요 (다른 막대로 헷갈리지 않게)
+function popGain(txt) {
+  const r = $('stats').getBoundingClientRect();
+  const el = document.createElement('div'); el.className = 'gainTxt'; el.textContent = txt;
+  el.style.left = Math.max(8, Math.min(r.left + 20, innerWidth - 90)) + 'px'; el.style.top = (r.bottom + 4) + 'px';   // 점수판 바로 아래에 +1 이 떠올라요
   document.body.appendChild(el); setTimeout(() => el.remove(), 1300);
-  if (!bad) { box.classList.add('gain'); setTimeout(() => box.classList.remove('gain'), 600); }
 }
 function burstAtSanta(colors, n = 28) {
   if (curScene === sky) { const p = rig.seatSanta.getWorldPosition(new THREE.Vector3()); fxSky.burst(p.x, p.y + 1.5, p.z, n, 6, colors, 1.1, 1); }
   else if (house && curScene === house.scene) house.fx.burst(P.x, 1.6, P.z, n, 4, colors, 1.1, 1);
-}
-function useItem(type, auto = false) {
-  if (!started || paused || mode === 'title' || mode === 'over' || mode === 'win') return false;
-  if (G.bag[type] <= 0) { if (!auto) { toast('가방에 없어요! 집 안 식탁에서 챙겨요 🍪'); sfx.warn(); } return false; }
-  const it = ITEMS[type], cur = G[it.stat];
-  if (!auto && cur >= 96) { toast(it.stat === 'stamina' ? '아직 힘이 넘쳐요! 💪' : '수염이 아직 반짝반짝해요! 🧔'); return false; }
-  G.bag[type]--; G[it.stat] = Math.min(100, cur + it.amt);
-  popGain(it.stat, `+${it.amt}`);
-  if (type === 'cookie') sfx.munch(); else sfx.gulp();
-  sfx.sparkle();
-  burstAtSanta(it.stat === 'beard' ? WHITE_ICE : GOLD);
-  const msg = { cookie: '냠냠! 쿠키로 체력 회복 🍪', vita: '꿀꺽! 비타500으로 쌩쌩해졌어요 🍊', milk: '꿀꺽! 우유로 수염이 반짝반짝 🥛' }[type];
-  toast(auto ? `앗, ${it.label}이 바닥! 가방에서 ${it.obj} 꺼냈어요` : msg);
-  return true;
-}
-function checkMeters() {
-  if (G.stamina <= 0) {
-    if (!(G.bag.vita > 0 && useItem('vita', true)) && !(G.bag.cookie > 0 && useItem('cookie', true))) return fail('stamina');
-  }
-  if (G.beard <= 0) {
-    if (!(G.bag.milk > 0 && useItem('milk', true))) return fail('beard');
-  }
-}
-function fail(kind) {
-  if (mode === 'over') return;
-  failFrom = mode; mode = 'over'; sfx.down(); actionQ = false; clearBubbles();
-  setPrompt('');
-  if (kind === 'stamina') {
-    $('overTitle').textContent = '힘이 다 빠졌어요 😴';
-    $('overText').innerHTML = '쿠키나 비타500이 있었다면 좋았을 텐데…<br>루돌프와 함께 잠깐 쉬었다 가요. (시간 +' + T.REST_PENALTY + '초)';
-  } else {
-    $('overTitle').textContent = '수염이 꽁꽁 얼었어요 🥶';
-    $('overText').innerHTML = '우유로 수염을 가꿔 줘야 산타 마법이 유지돼요!<br>따뜻하게 쉬었다 가요. (시간 +' + T.REST_PENALTY + '초)';
-  }
-  $('over').classList.remove('hidden');
-}
-function resumeAfterFail() {
-  if (mode !== 'over') return;
-  $('over').classList.add('hidden');
-  tweens.length = 0;      // 진행 중이던 장면 연출은 모두 정리
-  clearPipes();
-  if (house) { house.scene.remove(santa); disposeScene(house.scene); house = null; }
-  santa.visible = false; sky.remove(santa); poseSanta('stand'); santa.scale.setScalar(1); santa.rotation.set(0, 0, 0);
-  for (const l of SH.lumps) l.mesh.visible = false;
-  rig.seatSanta.visible = true; aim.visible = false;
-  curScene = sky; camFov = 62; camUp.set(0, 1, 0); $('flash').style.opacity = 0; $('goal').textContent = '';
-  if ((failFrom === 'pipe' || failFrom === 'house' || failFrom === 'landing') && curHouse) {
-    S.x = curHouse.top.x; S.y = curHouse.top.y + 10; S.z = curHouse.top.z + 16; S.yaw = 0; S.speed = 0; S.vy = 0;
-  }
-  G.rests++; G.time += T.REST_PENALTY;
-  G.stamina = Math.max(G.stamina, T.REST_METER); G.beard = Math.max(G.beard, T.REST_METER);
-  snapCamera(); setFade(0);
-  if (G.delivered >= HOUSES.length) { win(); return; }    // 마지막 선물을 놓은 뒤 쉬었다면 바로 승리
-  mode = 'fly'; setHelp(HELP_FLY); toast('푹 쉬었어요! 다시 출발 🛷');
 }
 
 // =====================================================================
@@ -1555,7 +1422,7 @@ function collideSleigh(dt) {
   }
   if (worst > 0.05) {
     S.speed *= 1 - Math.min(0.5, worst * 0.3);
-    if (worst > 0.35 && bumpCd <= 0) { bumpCd = 0.9; shake = Math.max(shake, 0.5); sfx.bump(); G.stamina = Math.max(0, G.stamina - 2); toast('쿵! 건물에 부딪혔어요 🏢 조심해요'); fxSky.burst(S.x, S.y + 1, S.z, 14, 5, WHITE_ICE, 0.7, 2); }
+    if (worst > 0.35 && bumpCd <= 0) { bumpCd = 0.9; shake = Math.max(shake, 0.5); sfx.bump(); S.speed *= 0.4; toast('쿵! 건물에 부딪혔어요 🏢 조심해요'); fxSky.burst(S.x, S.y + 1, S.z, 14, 5, WHITE_ICE, 0.7, 2); }
   }
 }
 // 카메라가 건물 속으로 들어가면 안 되니까, 썰매에서 카메라까지 선을 그어 벽에 닿으면 그 앞에서 멈춰요
@@ -1584,9 +1451,9 @@ function updateFly(dt, active, idleSpeed = 0) {
   // active=false 는 "썰매가 제자리에서 기다리는 중" (다이빙 중, 엔딩 등) — 키 입력을 받지 않아요
   const turn = active ? (kLeft() ? 1 : 0) - (kRight() ? 1 : 0) : 0, climb = active ? (kUp() ? 1 : 0) - (kDown() ? 1 : 0) : 0;
   const tg = nearestTarget();
-  const boost = active && kBoost() && G.stamina > 3;
+  const boost = active && kBoost();
   let sp = active ? T.CRUISE : idleSpeed;
-  if (active) { if (boost) sp *= T.BOOST; else if (tg && tg.d < 60) sp *= clamp((tg.d - 8) / 52, 0.5, 1); }
+  if (active) { if (inStorm) sp *= T.STORM_SLOW; if (boost) sp *= T.BOOST; else if (tg && tg.d < 60) sp *= clamp((tg.d - 8) / 52, 0.5, 1); }
   S.speed += (sp - S.speed) * damp(3, dt);
   S.yawRate += (turn * T.TURN - S.yawRate) * damp(6, dt); S.yaw += S.yawRate * dt;
   S.vy += (climb * T.CLIMB - S.vy) * damp(4, dt);
@@ -1606,11 +1473,8 @@ function updateFly(dt, active, idleSpeed = 0) {
   inStorm = 0;
   for (const st of STORMS) if (Math.hypot(S.x - st.x, S.z - st.z) < st.r && S.y < 72) inStorm = 1;
   const wasIn = $('frost').dataset.in === '1';
-  if (inStorm && !wasIn) { toast('눈보라다! 🥶 수염이 얼어요, 빨리 빠져나가요!'); sfx.warn(); }
+  if (inStorm && !wasIn) { toast('눈보라다! 🥶 썰매가 느려져요, 빨리 빠져나가요!'); sfx.warn(); }
   $('frost').dataset.in = inStorm ? '1' : '0';
-  // 체력 · 수염 소모
-  G.stamina = Math.max(0, G.stamina - (T.STAM_FLY + (boost ? T.STAM_BOOST : 0) + inStorm * T.STORM_STAM) * dt);
-  G.beard = Math.max(0, G.beard - (T.BEARD_FLY + (boost ? T.BEARD_BOOST : 0) + inStorm * T.STORM_BEARD) * dt);
   if (inStorm) shake = Math.max(shake, 0.08);
   // 배관 입구 조준: 산타가 앉은 자리 바로 아래로 빛줄기가 내려와 배관 입구 높이에서 조준점이 돼요
   const seatX = S.x - fx * 0.35, seatZ = S.z - fz * 0.35, seatY = S.y + 1.3;
@@ -1627,16 +1491,10 @@ function updateFly(dt, active, idleSpeed = 0) {
     }
     if (inR && okH) canDive = h;
     if (canDive) {
-      const lowSta = G.stamina <= T.DIVE_STAM && G.bag.vita <= 0 && G.bag.cookie <= 0;
-      if (lowSta) { msg = '⚠ 체력이 부족해요! 그래도 뛰려면 Space 를 한 번 더'; cls = 'warn'; }
-      else if (divePerfect) { msg = 'Space : 완벽해요! 배관으로 다이빙! 🪂'; cls = 'ready'; }
-      else { msg = 'Space : 다이빙! 🪂  (링 한가운데면 체력이 덜 들어요)'; cls = 'ready'; }
-      if (actionQ) {
-        if (lowSta && !diveWarn) { diveWarn = true; toast('체력이 모자라요! 간식을 먹거나, 그래도 뛰려면 한 번 더!'); sfx.warn(); }
-        else { startDive(canDive); return; }
-      }
+      if (divePerfect) { msg = 'Space : 완벽해요! 배관으로 다이빙! 🪂'; cls = 'ready'; }
+      else { msg = 'Space : 다이빙! 🪂  (링 한가운데면 완벽한 다이빙!)'; cls = 'ready'; }
+      if (actionQ) { startDive(canDive); return; }
     } else {
-      diveWarn = false;
       if (dxz < T.DIVE_R && dy > T.DIVE_MAX_H) msg = '조금 더 낮게 날아요 ⬇';
       else if (dxz < T.DIVE_R && dy < T.DIVE_MIN_H) msg = '조금 더 높이 날아요 ⬆';
       else if (dxz < T.DIVE_R * 2.5 && dy > 0) msg = '옥상 배관 입구 링 안으로! 🎯';
@@ -1645,7 +1503,6 @@ function updateFly(dt, active, idleSpeed = 0) {
   setPrompt(msg, cls);
   // 썰매 방울 소리
   bellT -= dt; if (bellT <= 0) { sfx.bell(); bellT = 0.3 + Math.random() * 0.25; }
-  checkMeters();
 }
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _eu = new THREE.Euler(), _v1 = new THREE.Vector3();
 function poseRig(dt, time) {
@@ -1706,17 +1563,15 @@ function snapCamera() {
 function bez(a, b, c, d, t, o) { const u = 1 - t, w0 = u * u * u, w1 = 3 * u * u * t, w2 = 3 * u * t * t, w3 = t * t * t; return o.set(w0 * a.x + w1 * b.x + w2 * c.x + w3 * d.x, w0 * a.y + w1 * b.y + w2 * c.y + w3 * d.y, w0 * a.z + w1 * b.z + w2 * c.z + w3 * d.z); }
 function bezTan(a, b, c, d, t, o) { const u = 1 - t, w0 = 3 * u * u, w1 = 6 * u * t, w2 = 3 * t * t; return o.set(w0 * (b.x - a.x) + w1 * (c.x - b.x) + w2 * (d.x - c.x), w0 * (b.y - a.y) + w1 * (c.y - b.y) + w2 * (d.y - c.y), w0 * (b.z - a.z) + w1 * (c.z - b.z) + w2 * (d.z - c.z)); }
 async function startDive(h) {
-  mode = 'dive'; curHouse = h; actionQ = false; diveWarn = false; aim.visible = false;
+  mode = 'dive'; curHouse = h; actionQ = false; aim.visible = false;
   setPrompt(''); $('goal').textContent = ''; setHelp('');
   // 산타 몸 한가운데에서 출발해서, 배관 입구 구멍 한가운데로 정확히 내리꽂아요
   const p0 = rig.seatSanta.getWorldPosition(new THREE.Vector3()); p0.y += 0.9;
   const rim = h.top.clone();
   const perfect = diveOff <= T.DIVE_PERFECT;   // 조준 링이 보여 준 값 그대로 판정해요
-  const cost = perfect ? Math.ceil(T.DIVE_STAM / 2) : T.DIVE_STAM;
   if (perfect) G.perfectDives++;
-  G.stamina = Math.max(0, G.stamina - cost); popGain('stamina', `-${cost}`, true);
   sfx.whoosh(); if (perfect) sfx.sparkle();
-  toast(perfect ? '✨ 완벽한 다이빙! (체력 소모 절반)' : '다이브으으~! 🪂', 1.8);
+  toast(perfect ? '✨ 완벽한 다이빙!' : '다이브으으~! 🪂', 1.8);
   rig.seatSanta.visible = false;
   santa.visible = true; sky.add(santa); santa.scale.setScalar(1);
   poseSanta('dive'); santa.userData.model.position.y = -1.0;   // 몸 한가운데를 중심으로 돌게
@@ -1847,7 +1702,7 @@ function buildPipes(level) {
   }
   const fx = makeFX(s, 320, 0.9);
   shadowize(s); mesh.castShadow = false; mesh.receiveShadow = false; meshS.receiveShadow = false;   // 파이프끼리 그림자를 받으면 줄무늬가 생겨서 끔 (산타·바닥 그림자는 그대로)
-  Object.assign(PM, { scene: s, n, open: mz.open, cell: mz.start, start: mz.start, exit: mz.exit, hazards: hz, fx, sun, lamp, exitLight, hop: null, hits: 0, steps: 0, combo: 0, lastArrive: -9, hurtCd: 0, t: 0, ready: false, dropT: 0, yaw: Math.PI });
+  Object.assign(PM, { scene: s, n, open: mz.open, cell: mz.start, start: mz.start, exit: mz.exit, hazards: hz, fx, sun, lamp, exitLight, hop: null, stunUntil: 0, hits: 0, steps: 0, combo: 0, lastArrive: -9, hurtCd: 0, t: 0, ready: false, dropT: 0, yaw: Math.PI });
   PM.pos.set(st.x, 9, st.z); PM.exitPos.set(ex.x, 0, ex.z);
   return s;
 }
@@ -1878,13 +1733,12 @@ function spawnBubbles() {
   }
 }
 function onBubble(d) {
-  if (mode !== 'pipe' || !PM.ready || PM.hop || paused || !PM.open[PM.cell][d]) return;
+  if (mode !== 'pipe' || !PM.ready || PM.hop || paused || PM.t < PM.stunUntil || !PM.open[PM.cell][d]) return;
   clearBubbles();
   const n = PM.n, a = cellXZ(PM.cell, n), to = (Math.floor(PM.cell / n) + DV[d][1]) * n + (PM.cell % n + DV[d][0]), b = cellXZ(to, n);
   PM.combo = (PM.t - PM.lastArrive < 1.5) ? Math.min(5, PM.combo + 1) : 0;
-  const dur = 0.44 - PM.combo * 0.04;
-  PM.hop = { t: 0, dur, x0: a.x, z0: a.z, x1: b.x, z1: b.z, to, d }; PM.dir = d; PM.from = OPP[d];
-  G.stamina = Math.max(0, G.stamina - T.HOP_STAM);
+  const dur = 0.95 - PM.combo * 0.07;
+  PM.hop = { t: 0, lastStep: -1, dur, x0: a.x, z0: a.z, x1: b.x, z1: b.z, to, d }; PM.dir = d; PM.from = OPP[d];
   sfx.clank();
 }
 function arriveCell(c) {
@@ -1901,20 +1755,31 @@ function finishPipes() {
 function startPipes() {
   clearPipes();
   const s = buildPipes(G.delivered);
-  santa.visible = true; poseSanta('dive'); santa.userData.model.position.y = -1.0; santa.scale.setScalar(1.0); santa.userData.sack.scale.setScalar(1); s.add(santa);
+  santa.visible = true; poseSanta('dive'); santa.userData.model.position.y = -1.0; santa.scale.setScalar(1.0); crawlPose(santa.userData, 0, 0); santa.userData.sack.scale.setScalar(0.7); s.add(santa);
   PM.from = null; curScene = s; mode = 'pipe'; camFov = 56;
-  camPos.set(PM.pos.x, 24, PM.pos.z + 7); camLook.set(PM.pos.x, -1.5, PM.pos.z - 1);
+  camPos.set(PM.pos.x, 16, PM.pos.z + 6); camLook.set(PM.pos.x, -1.5, PM.pos.z - 1);
   setHelp(HELP_PIPE); setPrompt('');
   sfx.rumble(1.2);
   tween(0.5, k => setFade(1 - k));
 }
+function crawlPose(u, ph, amp) {   // ph: 걸음 위상, amp: 0(가만히)~1(힘껏)
+  const sw = Math.sin(ph) * amp, cw = Math.cos(ph) * amp;
+  u.arms[0].rotation.x = -1.55 - sw * 0.7; u.arms[1].rotation.x = -1.55 + sw * 0.7;               // 팔: 번갈아 앞으로 뻗고 바닥을 짚어요
+  u.elbows[0].rotation.x = -0.25 - Math.max(0, sw) * 0.6; u.elbows[1].rotation.x = -0.25 - Math.max(0, -sw) * 0.6;
+  u.legs[1].rotation.x = -1.35 - sw * 0.45; u.legs[0].rotation.x = -1.35 + sw * 0.45;             // 다리: 팔과 대각선으로 (왼팔-오른무릎)
+  u.knees[1].rotation.x = 1.3 - Math.max(0, sw) * 0.5; u.knees[0].rotation.x = 1.3 - Math.max(0, -sw) * 0.5;
+  u.model.rotation.z = sw * 0.09;                                                               // 몸이 좌우로 꿀렁
+  u.head.rotation.x = -0.95 + Math.sin(ph * 2) * 0.09 * amp; u.head.rotation.y = -sw * 0.12;    // 고개를 들고 앞을 보며 끄덕끄덕
+  u.sack.rotation.x = Math.sin(ph * 2 + 1) * 0.1 * amp; u.sack.rotation.z = sw * 0.1;           // 등의 자루가 출렁
+  return cw;
+}
 function burnSanta() {
-  PM.hurtCd = 1.2; G.beard = Math.max(0, G.beard - T.STEAM_BEARD); popGain('beard', `-${T.STEAM_BEARD}`, true);
-  PM.hits++; G.hits++; shake = 0.5; sfx.bump(); toast('앗, 뜨거운 김이에요! 수염이 그을렸어요 ♨', 1.5); $('flash').style.opacity = 1;
+  PM.hurtCd = 1.2; PM.stunUntil = PM.t + T.STEAM_STUN;
+  PM.hits++; G.hits++; shake = 0.5; sfx.bump(); toast('앗, 뜨거운 김이에요! 깜짝 놀랐어요 ♨', 1.5); $('flash').style.opacity = 1;
 }
 function updatePipe(dt) {
   PM.t += dt; PM.hurtCd = Math.max(0, PM.hurtCd - dt);
-  const u = santa.userData, baseY = -PIPE.r + 0.62;
+  const u = santa.userData, baseY = -PIPE.r + 0.85;
   if (!PM.ready) {
     PM.dropT += dt; const k = Math.min(1, PM.dropT / 0.75);
     PM.pos.y = lerp(9, baseY, k * k);
@@ -1925,15 +1790,17 @@ function updatePipe(dt) {
   }
   let hopY = 0;
   if (PM.hop) {
-    const h = PM.hop; h.t += dt; const k = Math.min(1, h.t / h.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-    PM.pos.x = lerp(h.x0, h.x1, e); PM.pos.z = lerp(h.z0, h.z1, e); hopY = Math.sin(Math.PI * k) * 0.42; PM.yaw += clamp(angDiff(DYAW[h.d], PM.yaw), -dt * 16, dt * 16);
-    const sw = Math.sin(k * Math.PI * 2);   // 팔다리를 번갈아 내밀며 기어가요
-    u.arms[0].rotation.x = -2.6 + sw * 0.55; u.arms[1].rotation.x = -2.6 - sw * 0.55;
-    u.legs[0].rotation.x = 0.3 - sw * 0.5; u.legs[1].rotation.x = 0.3 + sw * 0.5; u.knees[0].rotation.x = 0.25 + Math.max(0, sw) * 0.8; u.knees[1].rotation.x = 0.25 + Math.max(0, -sw) * 0.8;
+    const h = PM.hop; h.t += dt; const k = Math.min(1, h.t / h.dur), e = k * 0.6 + smooth(k) * 0.4;
+    PM.pos.x = lerp(h.x0, h.x1, e); PM.pos.z = lerp(h.z0, h.z1, e); PM.yaw += clamp(angDiff(DYAW[h.d], PM.yaw), -dt * 12, dt * 12);
+    const cyc = k * 3.4, ph = cyc * Math.PI * 2, cw = crawlPose(u, ph, 1);   // 한 칸에 세 걸음 남짓
+    hopY = Math.abs(cw) * 0.06;
+    const idx = Math.floor(cyc * 2);       // 반 걸음마다: 발소리 + 손바닥에서 먼지가 폴싹
+    if (idx !== h.lastStep) { h.lastStep = idx; sfx.step(); const fx0 = Math.sin(PM.yaw), fz0 = Math.cos(PM.yaw); PM.fx.burst(PM.pos.x + fx0 * 0.9, -PIPE.r + 0.3, PM.pos.z + fz0 * 0.9, 5, 1.6, [[.75, .8, .9]], 0.45, 1); }
     if (k >= 1) { PM.hop = null; PM.pos.set(h.x1, baseY, h.z1); arriveCell(h.to); }
   } else if (PM.ready) {
-    PM.yaw += clamp(angDiff(PM.dir !== undefined && PM.dir ? DYAW[PM.dir] : PM.yaw, PM.yaw), -dt * 10, dt * 10);
-    u.arms[0].rotation.x = -2.85 + Math.sin(PM.t * 2) * 0.05; u.arms[1].rotation.x = -2.85 - Math.sin(PM.t * 2) * 0.05; u.knees.forEach(kn => kn.rotation.x = 0.25);
+    PM.yaw += clamp(angDiff(PM.dir ? DYAW[PM.dir] : PM.yaw, PM.yaw), -dt * 10, dt * 10);
+    crawlPose(u, 0, 0); u.head.rotation.x = -0.95 + Math.sin(PM.t * 1.8) * 0.06; u.head.rotation.y = Math.sin(PM.t * 0.9) * 0.3;   // 가만히 있을 땐 숨 쉬며 두리번
+    hopY = Math.sin(PM.t * 2.2) * 0.02;
   }
   // 키보드: W/A/S/D (또는 방향키)를 누르고 있으면 그 방향으로 계속 기어가요
   if (PM.ready && !PM.hop && !paused) { const kd = { W: kUp(), A: kLeft(), S: kDown(), D: kRight() }; for (const d of DIR_LIST) if (kd[d] && PM.open[PM.cell][d]) { onBubble(d); break; } }
@@ -1951,11 +1818,10 @@ function updatePipe(dt) {
   // 빛 · 카메라 (위에서 비스듬히 내려다봐요. 화면 위쪽이 W)
   PM.lamp.position.set(PM.pos.x, 3.2, PM.pos.z); PM.sun.target.position.set(PM.pos.x, 0, PM.pos.z); PM.sun.position.set(PM.pos.x + 2, 30, PM.pos.z + 8);
   PM.exitLight.intensity = 1.4 + Math.sin(PM.t * 4) * 0.4;
-  camPos.lerp(_v1.set(PM.pos.x, 22, PM.pos.z + 5.5), damp(6, dt)); camLook.lerp(_v1.set(PM.pos.x, -1.2, PM.pos.z - 0.3), damp(8, dt)); camFov = 55;
+  camPos.lerp(_v1.set(PM.pos.x, 10.5, PM.pos.z + 4.2), damp(6, dt)); camLook.lerp(_v1.set(PM.pos.x, -1.0, PM.pos.z - 0.15), damp(8, dt)); camFov = 52;
   setPrompt('');
   const stepsLeft = Math.max(1, Math.round(Math.hypot(PM.exitPos.x - PM.pos.x, PM.exitPos.z - PM.pos.z) / PIPE.pitch));
   hudText('goal', `🔧 ${PM.steps}칸 기어옴${PM.combo > 0 ? ` · 🔥 콤보 ×${PM.combo + 1}` : ''}  ·  🏠 출구까지 직선 ${stepsLeft}칸`);
-  checkMeters();
 }
 async function landIndoor() {
   mode = 'landing'; const perfect = PM.hits === 0; if (perfect) G.perfect++;
@@ -1994,15 +1860,14 @@ function updateHouse(dt) {
   for (const it of house.items) { if (it.got) continue; const d = Math.hypot(P.x - it.x, P.z - it.z); if (d < nd) { nd = d; nearItem = it; } }
   const left = house.items.filter(i => !i.got).length;
   if (!house.giftsPlaced && dGift < 2.3) { pr = 'E : 트리 밑에 선물 놓기 🎁'; cls = 'ready'; if (actionQ) placeGift(); }
-  else if (nearItem) { const d = ITEMS[nearItem.type]; pr = `E : ${d.emoji} ${d.name} 챙기기 (${d.label} +${d.amt})`; cls = 'ready'; if (actionQ) pickItem(nearItem); }
+  else if (nearItem) { const d = ITEMS[nearItem.type]; pr = `E : ${d.emoji} ${d.name} 챙기기`; cls = 'ready'; if (actionQ) pickItem(nearItem); }
   else if (house.giftsPlaced && dFire < 2.0) {
-    pr = left ? `E : 배관으로 올라가기 (간식 ${left}개 남았어요!)` : 'E : 배관으로 올라가기 🎅'; cls = left ? 'warn' : 'ready';
+    pr = left ? `E : 배관으로 올라가기 (우유 ${left}개 남았어요!)` : 'E : 배관으로 올라가기 🎅'; cls = left ? 'warn' : 'ready';
     if (actionQ) { leaveHouse(); return; }
   }
   setPrompt(pr, cls);
   const goal = !house.giftsPlaced ? '🎄 트리 앞 ⭕ 에서 선물을 놓아요' : '🔥 벽난로 배관으로 돌아가 옥상으로 나가요';
-  $('goal').textContent = left ? goal + '  ·  🍪🍊🥛 식탁의 간식도 챙겨요' : goal;
-  checkMeters();
+  $('goal').textContent = left ? goal + '  ·  🥛 식탁의 우유도 챙겨요' : goal;
 }
 function collideObs(p, r, obs) {
   for (const o of obs) {
@@ -2015,8 +1880,8 @@ function collideObs(p, r, obs) {
   }
 }
 function pickItem(it) {
-  it.got = true; G.bag[it.type]++; sfx.pop();
-  const d = ITEMS[it.type]; toast(`${d.emoji} ${d.name} 챙겼어요! (${{ cookie: '1', vita: '2', milk: '3' }[it.type]}번 키로 먹어요)`, 2.4);
+  it.got = true; G.milk++; popGain('+1 🥛'); sfx.pop();
+  const d = ITEMS[it.type]; toast(`${d.emoji} ${d.name} 챙겼어요! (모은 우유 ${G.milk}개)`, 2.4);
   house.fx.burst(it.x, 2.0, it.z, 22, 3.5, GOLD, 0.9, 1);
   const m0 = it.mesh.scale.x;
   tween(0.35, k => { const s = m0 * (1 - smooth(k)); it.mesh.scale.setScalar(Math.max(0.001, s)); it.lab.scale.multiplyScalar(0.9); }).then(() => { it.mesh.visible = false; it.lab.visible = false; });
@@ -2040,7 +1905,6 @@ async function leaveHouse() {
     santa.rotation.y = lerp(P.heading, Math.PI, e);
     setFade(k > 0.55 ? (k - 0.55) / 0.45 : 0);
   });
-  G.stamina = Math.max(0, G.stamina - T.RISE_STAM); popGain('stamina', `-${T.RISE_STAM}`, true);
   house.scene.remove(santa); santa.visible = false; disposeScene(house.scene); house = null;
   // 배관 입구을 슝~ 올라가요
   curScene = shaft; camFov = 78; setHelp(''); $('goal').textContent = '⬆ 배관을 타고 옥상으로!';
@@ -2084,15 +1948,14 @@ const cg2 = new THREE.Vector3();
 function win() {
   mode = 'win'; winT = 0; setPrompt(''); $('goal').textContent = ''; aim.visible = false;
   const m = Math.floor(G.time / 60), s = Math.floor(G.time % 60);
-  const before = G.time < T.DAWN_SECONDS, stars = 1 + (before ? 1 : 0) + (G.rests === 0 ? 1 : 0);
-  $('winText').innerHTML = `${HOUSES.length}곳 모두 선물 배달 성공! 아이들은 아무것도 모른 채 쿨쿨~ 😴<br>걸린 시간 <b>${m}분 ${s}초</b> ${before ? '(해 뜨기 전 도착 🌙)' : '(날이 밝아 버렸어요 🌅)'}<br>완벽한 다이빙 <b>${G.perfectDives}번</b> · 깨끗한 배관 <b>${G.perfect}번</b> · ⭐ 별 고리 <b>${G.rings}개</b> · 지쳐서 쉰 횟수 <b>${G.rests}번</b><br><span style="font-size:30px">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
+  const before = G.time < T.DAWN_SECONDS, stars = 1 + (before ? 1 : 0) + (G.milk >= T.MILK_STAR ? 1 : 0);
+  $('winText').innerHTML = `${HOUSES.length}곳 모두 선물 배달 성공! 아이들은 아무것도 모른 채 쿨쿨~ 😴<br>걸린 시간 <b>${m}분 ${s}초</b> ${before ? '(해 뜨기 전 도착 🌙)' : '(날이 밝아 버렸어요 🌅)'}<br>완벽한 다이빙 <b>${G.perfectDives}번</b> · 깨끗한 배관 <b>${G.perfect}번</b> · ⭐ 별 고리 <b>${G.rings}개</b> · 모은 우유 🥛 <b>${G.milk}개</b><br><span style="font-size:30px">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
   $('win').classList.remove('hidden'); sfx.chime();
 }
 function startGame() {
   started = true; $('start').classList.add('hidden');
   S.x = START.x; S.y = START.y; S.z = START.z; S.yaw = START.yaw; S.speed = T.CRUISE; S.vy = 0; S.yawRate = 0;
   snapCamera(); mode = 'fly'; setHelp(HELP_FLY);
-  $('meters').style.display = 'flex'; $('bag').style.display = 'flex';
   toast('출발! 루돌프, 가자! 🦌🛷', 2.4);
 }
 
@@ -2103,17 +1966,8 @@ const hudCache = {};
 function hudText(id, v) { const el = $(id), t = String(v); if (el.textContent !== t) el.textContent = t; }   // 다른 곳에서 글자를 바꿔도 어긋나지 않게 화면의 실제 글자와 비교해요
 function hudStyle(id, prop, v) { const k = id + prop; if (hudCache[k] !== v) { hudCache[k] = v; $(id).style[prop] = v; } }
 function updateHUD(time) {
-  hudStyle('stamBar', 'width', (Math.round(G.stamina * 2) / 2) + '%'); hudStyle('beardBar', 'width', (Math.round(G.beard * 2) / 2) + '%');
-  hudText('stamTxt', Math.round(G.stamina)); hudText('beardTxt', Math.round(G.beard));
-  const sLow = G.stamina < 28, bLow = G.beard < 28;
-  $('mStam').classList.toggle('low', sLow); $('mBeard').classList.toggle('low', bLow);
-  for (const t in ITEMS) {
-    const b = $('b_' + t); const n = G.bag[t]; const nb = b.querySelector('b'); if (nb.textContent != n) nb.textContent = n;
-    b.classList.toggle('empty', n <= 0);
-    b.classList.toggle('hint', n > 0 && ((ITEMS[t].stat === 'stamina' && sLow) || (ITEMS[t].stat === 'beard' && bLow)));
-  }
   const m = Math.floor(G.time / 60), s = String(Math.floor(G.time % 60)).padStart(2, '0');
-  hudText('stats', `🎁 ${G.delivered} / ${HOUSES.length}  ·  ⏱ ${m}:${s}  ·  😴 쉼 ${G.rests}`);
+  hudText('stats', `🎁 ${G.delivered} / ${HOUSES.length}  ·  ⏱ ${m}:${s}  ·  🥛 ${G.milk}`);
   const p = clamp(G.time / T.DAWN_SECONDS, 0, 1);
   hudStyle('dawnMark', 'left', (Math.round(p * 200) / 2) + '%'); hudText('dawnMark', p >= 1 ? '☀' : '⭐');
   const cp = $('compass'), tg = nearestTarget();
@@ -2159,7 +2013,7 @@ function loop(now) {
     updateChaseCam(dt, titleAngle);
   } else if (running) {
     runTweens(dt);
-    if (mode !== 'over' && mode !== 'win' && mode !== 'title') G.time += dt;
+    if (mode !== 'win' && mode !== 'title') G.time += dt;
     if (mode === 'fly') { updateFly(dt, true); updateChaseCam(dt); }
     else if (mode === 'dive' || (mode === 'leaving' && curScene === sky)) { updateFly(dt, false, 0); }
     else if (mode === 'pipe') updatePipe(dt);
@@ -2217,7 +2071,7 @@ function loop(now) {
     }
   }
   // 산타 모습(수염)
-  setBeardLook(santa, G.beard); setBeardLook(rig.seatSanta, G.beard);
+  setBeardLook(santa, 100); setBeardLook(rig.seatSanta, 100);
   if (house && curScene === house.scene) { applyHouseCam(dt); }
   // 카메라
   shake *= Math.exp(-dt * 4);

@@ -51,6 +51,12 @@
   @keyframes floatUp { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-46px); } }
 
 
+  #cine i { position: fixed; left: 0; right: 0; height: 0; background: #000; transition: height .8s; z-index: 3; pointer-events: none; }
+  #cine i:first-child { top: 0; } #cine i:last-child { bottom: 0; }
+  body.cine #cine i { height: 9vh; } body.cine #msgs { bottom: calc(9vh + 16px); }
+  body.ending #help, body.ending #topbar, body.ending #compass, body.ending #goal, body.ending #prompt { display: none !important; }
+  #skipHint { position: fixed; right: 16px; bottom: calc(9vh + 12px); z-index: 6; display: none; font-size: 14px; background: rgba(5,10,30,.6); border-radius: 8px; padding: 4px 12px; cursor: pointer; color: #ffe9a8; }
+  body.cine #skipHint { display: block; }
   #frost { background: radial-gradient(ellipse at center, rgba(200,230,255,0) 30%, rgba(190,225,255,.7) 100%); }
   #flash { background: radial-gradient(ellipse at center, rgba(40,25,15,0) 25%, rgba(30,18,10,.85) 100%); }
   #fade { background: #000; z-index: 4; }
@@ -92,6 +98,8 @@
 <div id="goal" class="hud"></div>
 <div id="msgs" class="hud"><div id="toast"></div><div id="prompt"></div></div>
 <div id="bubbles"></div>
+<div id="cine"><i></i><i></i></div>
+<div id="skipHint">Enter · 건너뛰기 ⏭</div>
 <div id="fade" class="fx"></div>
 
 <div id="start" class="screen">
@@ -336,6 +344,7 @@ const sfx = {
   rumble: d => noise(d, 260, 1, 0.28, 'lowpass', 120),
   thud: () => { tone(110, 0.5, 'sine', 0.5, 40); noise(0.35, 300, 1, 0.35); },
   bump: () => { noise(0.18, 500, 1, 0.3); tone(90, 0.18, 'sine', 0.3, 50); },
+  ho: () => [0, 0.38, 0.76].forEach(d => { tone(190, 0.26, 'triangle', 0.24, 135, d); tone(95, 0.26, 'sine', 0.2, 68, d); }),
   chime: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.6, 'sine', 0.15, null, i * 0.1)),
   pop: () => tone(520, 0.12, 'sine', 0.12, 900),
   munch: () => { for (let i = 0; i < 3; i++) noise(0.07, 2200, 2, 0.28, 'bandpass', null, i * 0.12); },
@@ -1372,6 +1381,7 @@ addEventListener('keydown', e => {
   if (mode === 'win') { if (e.code === 'Enter') location.reload(); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') { setPaused(!paused); return; }
   if (paused) return;
+  if (mode === 'ending') { if (e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') endSkipReq = true; return; }
   if (e.code === 'KeyE' || e.code === 'Space') actionQ = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1384,6 +1394,7 @@ function setPaused(v) {
 }
 $('startBtn').onclick = () => { ac(); if (AC && AC.resume) AC.resume(); startGame(); };
 $('resumeBtn').onclick = () => setPaused(false);
+$('skipHint').onclick = () => { if (mode === 'ending') endSkipReq = true; };
 
 // =====================================================================
 //  우유 보너스 · 효과
@@ -1516,8 +1527,8 @@ function poseRig(dt, time) {
     d.position.y = Math.sin(ph * 2 + i) * 0.11;
     u.neck.rotation.x = -0.62 + Math.sin(ph * 2 + 1) * 0.07;
   });
-  rig.noseGlow.scale.setScalar(3.2 + Math.sin(time * 6) * 0.4);
-  rig.noseLight.intensity = 2.2 + Math.sin(time * 7) * 0.4;
+  rig.noseGlow.scale.setScalar(3.2 + Math.sin(time * 6) * (0.4 + noseBoost * 0.9) + noseBoost * 8);
+  rig.noseLight.intensity = 2.2 + Math.sin(time * 7) * 0.4 + noseBoost * 10; rig.noseLight.distance = 60 + noseBoost * 140;
   // 랜턴: 항상 아래로 대롱대롱 (손은 움직여도 랜턴은 중력을 따라요)
   rig.lantern.parent.getWorldQuaternion(_q1).invert();
   _eu.set(Math.sin(time * 2.3) * 0.14 - S.vy * 0.012, 0, Math.sin(time * 1.8) * 0.18 + S.yawRate * 0.25);
@@ -1940,16 +1951,232 @@ async function leaveHouse() {
   });
   sky.remove(santa); santa.visible = false; santa.rotation.set(0, 0, 0); santa.scale.setScalar(1); poseSanta('stand'); u.arms[1].rotation.z = 0; rig.seatSanta.visible = true;
   sfx.chime(); burstAtSanta(GOLD, 34);
-  if (G.delivered >= HOUSES.length) { win(); return; }
+  if (G.delivered >= HOUSES.length) { ending(); return; }
   mode = 'fly'; setHelp(HELP_FLY); S.speed = 6;
   toast(`다음 집으로 출발! 🛷 (${G.delivered} / ${HOUSES.length})`);
 }
 const cg2 = new THREE.Vector3();
+// =====================================================================
+//  엔딩: 호호호 → 루돌프의 빨간 코 → 북극으로!
+// =====================================================================
+const POLE = new THREE.Vector3(0, 0, -540), POLE_R = 74;
+let noseBoost = 0, poleGrp = null, chimneyPos = null, poleAng = Math.PI, poleSpin = 0, endBlend = 0, endTw = null, endSkipReq = false, beamSprites = [], hoBubbles = [], smokeT = 0, fwT = 0;
+function buildPole() {
+  if (poleGrp) return;
+  const g = new THREE.Group(); g.position.copy(POLE); g.visible = false; poleGrp = g; sky.add(g);
+  const rng = mulberry32(7), add = (o, x, y, z, p = g) => put(o, x, y, z, p);
+  const ice = new THREE.MeshStandardMaterial({ color: 0xbcd6f5, emissive: 0x1a2a46, roughness: .55, flatShading: true });
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x2a3246, roughness: .8, flatShading: true });
+  // 얼음 산 둘레
+  for (let i = 0; i < 18; i++) {
+    const a = i / 18 * 6.283 + rng() * 0.3, r = 170 + rng() * 120, h = 34 + rng() * 56, w = 24 + rng() * 26, sg = 6 + Math.floor(rng() * 3);
+    const m = add(new THREE.Mesh(new THREE.ConeGeometry(w, h, sg), ice), Math.cos(a) * r, h / 2 - 1, Math.sin(a) * r); m.rotation.y = rng() * 3;
+    add(new THREE.Mesh(new THREE.ConeGeometry(w * 0.42, h * 0.38, sg), snowM), m.position.x, h * 0.81 - 1, m.position.z);
+  }
+  // 빨강·하양 줄무늬 북극 기둥 + 푸른 지구본 + 별
+  const stripe = canvasTex(64, 256, (c, w, h) => { for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#d8202a'; c.fillRect(0, i * h / 10, w, h / 10); } }, 1, 1, false);
+  add(cyl(1.7, 1.9, 44, new THREE.MeshStandardMaterial({ map: stripe, emissive: 0xffffff, emissiveMap: stripe, emissiveIntensity: 0.35, roughness: .5 }), 20), 0, 22, 0);
+  add(cyl(8, 9.5, 2, snowM, 24), 0, 1, 0);
+  add(sph(3.4, new THREE.MeshStandardMaterial({ color: 0x58b8ff, emissive: 0x2a72c8, roughness: .3 }), 1, 1, 1, 24), 0, 47, 0);
+  const mkSpr = (spr, y, s, fogOff = true) => { spr.material.fog = !fogOff; spr.scale.set(s, s, 1); spr.position.set(0, y, 0); g.add(spr); return spr; };
+  const halo = mkSpr(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(170, 220, 255), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })), 47, 46);
+  const star = mkSpr(emojiSprite('⭐', 9), 55, 9);
+  const labelTex = spriteTex('polelabel', 512, 128, c => {
+    c.font = 'bold 52px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 9; c.strokeStyle = 'rgba(10,20,60,.9)';
+    c.strokeText('🎅 북극 · North Pole ❄', 256, 66); c.fillStyle = '#ffe9a8'; c.fillText('🎅 북극 · North Pole ❄', 256, 66);
+  });
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: labelTex, transparent: true, depthWrite: false, fog: false })); label.scale.set(44, 11, 1); label.position.set(0, 68, 0); g.add(label);
+  // 기둥 둘레의 가로등 + 선물 더미
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * 6.283, x = Math.cos(a) * 15, z = Math.sin(a) * 15;
+    add(cyl(0.12, 0.16, 3.2, mat(0x3a2a22), 6), x, 1.6, z);
+    add(sph(0.35, new THREE.MeshBasicMaterial({ color: i % 2 ? 0xff7a6a : 0xfff0b0 }), 1, 1, 1, 8), x, 3.35, z);
+    const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 200, 120), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 })); gl.scale.set(4.5, 4.5, 1); gl.position.set(x, 3.35, z); g.add(gl);
+  }
+  const gcol = [0xd63a3a, 0x3a8ad6, 0x3ad66a, 0xe6c23a, 0xb43ad6];
+  for (let i = 0; i < 9; i++) {
+    const a = rng() * 6.283, r = 10.5 + rng() * 3, s = 1.1 + rng() * 1.1, x = Math.cos(a) * r, z = Math.sin(a) * r, c = gcol[i % 5];
+    const b = add(box(s, s, s, mat(c, { roughness: .5 })), x, s / 2 + 1.9, z); b.rotation.y = rng() * 3;
+    add(box(s + 0.06, s + 0.06, 0.16, mat(0xffffff)), x, s / 2 + 1.9, z).rotation.y = b.rotation.y;
+  }
+  // 산타 마을의 집들 (창문은 따뜻하게 빛나요)
+  const cabin = (x, z, w, d, h, wall, big) => {
+    const cg = new THREE.Group(); cg.position.set(x, 0, z); cg.rotation.y = Math.atan2(-x, -z); g.add(cg);
+    add(box(w, h, d, mat(wall, { roughness: .8 })), 0, h / 2, 0, cg);
+    const a = 0.62, hw = w / 2, L = hw / Math.cos(a) + 0.7, ry = h + (hw / 2) * Math.tan(a) + 0.1;
+    for (const sg of [-1, 1]) {
+      const r = add(box(L, 0.5, d + 1.4, mat(0x8a2a2a)), sg * hw / 2, ry, 0, cg); r.rotation.z = -sg * a;
+      const sn = add(box(L, 0.3, d + 1.5, snowM), sg * hw / 2, ry + 0.38, 0, cg); sn.rotation.z = -sg * a;
+    }
+    const winM = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+    const nW = big ? 3 : 2;
+    for (let i = 0; i < nW; i++) {
+      const wx = (i - (nW - 1) / 2) * (w / (nW + 0.6)) + (big ? 0 : w * 0.18);
+      add(box(2.3, 2.3, 0.12, mat(0x4a2e1a)), wx, h * 0.55, d / 2 + 0.04, cg);
+      add(box(1.9, 1.9, 0.14, winM), wx, h * 0.55, d / 2 + 0.08, cg);
+      const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 190, 100), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 })); gl.scale.set(10, 10, 1); gl.position.set(wx, h * 0.55, d / 2 + 1.5); cg.add(gl);
+    }
+    add(box(2, 3.4, 0.16, mat(0x5a3418)), -w * 0.28, 1.7, d / 2 + 0.06, cg);
+    const ch = add(box(1.5, 4, 1.5, mat(0x7a4a3a)), hw * 0.55, ry + 1.4, -d * 0.2, cg);
+    if (big) { const wp = new THREE.Vector3(); ch.getWorldPosition(wp); chimneyPos = wp.setY(ry + 3.6); }
+    return cg;
+  };
+  cabin(-34, -30, 22, 14, 9, 0xb8553a, true); cabin(38, -22, 14, 10, 6.5, 0x5a7ab0); cabin(26, 36, 14, 10, 6.5, 0x6aa070); cabin(-44, 24, 13, 10, 6, 0xc9a24a);
+  // 소나무 · 눈사람
+  for (let i = 0; i < 44; i++) {
+    const a = rng() * 6.283, r = 24 + rng() * 120, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.hypot(x + 34, z + 30) < 18 || Math.hypot(x - 38, z + 22) < 11 || Math.hypot(x - 26, z - 36) < 11 || Math.hypot(x + 44, z - 24) < 11) continue;
+    const s = 0.8 + rng() * 0.9, tg = new THREE.Group(); tg.position.set(x, 0, z); tg.scale.setScalar(s); g.add(tg);
+    add(cyl(0.4, 0.55, 2, mat(0x4a3220), 6), 0, 1, 0, tg);
+    [[3.4, 4.6, 3], [2.6, 4, 6], [1.8, 3.4, 8.7]].forEach(([r0, h0, y0], k) => add(new THREE.Mesh(new THREE.ConeGeometry(r0, h0, 8), mat(0x1f6a40, { flatShading: true, emissive: 0x0a2a16 })), 0, y0, 0, tg));
+    add(sph(0.35, new THREE.MeshBasicMaterial({ color: 0xffe066 }), 1, 1, 1, 8), 0, 11.1, 0, tg);
+  }
+  for (const [x, z] of [[-9, 22], [12, 24], [20, -10]]) {
+    const sg = new THREE.Group(); sg.position.set(x, 0, z); sg.rotation.y = Math.atan2(-x, -z); g.add(sg);
+    add(sph(1.5, snowM, 1, 1, 1, 14), 0, 1.5, 0, sg); add(sph(1.1, snowM, 1, 1, 1, 14), 0, 3.5, 0, sg); add(sph(0.8, snowM, 1, 1, 1, 14), 0, 5.0, 0, sg);
+    add(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.9, 8), mat(0xff8a2a)), 0, 5.0, 0.95, sg).rotation.x = Math.PI / 2;
+    for (const sx of [-1, 1]) add(sph(0.1, mat(0x111111), 1, 1, 1, 6), sx * 0.28, 5.25, 0.7, sg);
+    add(cyl(0.6, 0.6, 0.9, mat(0x1a1a22), 12), 0, 5.9, 0, sg); add(cyl(0.9, 0.9, 0.12, mat(0x1a1a22), 12), 0, 5.45, 0, sg);
+  }
+}
+// 호호호 웃음 말풍선 (산타 머리 위에 통통 튀어 올랐다가 사라져요)
+function spawnHo(txt, dx) {
+  const tex = spriteTex('hob' + txt, 256, 128, c => {
+    c.fillStyle = '#d63a3a'; c.strokeStyle = '#fff'; c.lineWidth = 8; c.beginPath(); if (c.roundRect) c.roundRect(10, 10, 236, 94, 40); else c.rect(10, 10, 236, 94); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(100, 100); c.lineTo(120, 126); c.lineTo(140, 100); c.fill();
+    c.font = 'bold 74px "Malgun Gothic",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(txt, 128, 60);
+  });
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
+  rig.inner.add(sp); hoBubbles.push({ sp, born: null, dx });
+  return hoBubbles[hoBubbles.length - 1];
+}
+const END_T = { A: 5.4, B: 10.6, C: 22.4, D: 29.5 };   // 각 장면이 시작/끝나는 시간(초)
+function ending() {
+  mode = 'ending'; endBlend = 0; endSkipReq = false; poleAng = Math.PI; poleSpin = 0;
+  setPrompt(''); $('goal').textContent = ''; aim.visible = false; setHelp(''); clearBubbles();
+  document.body.classList.add('ending', 'cine'); buildPole(); poleGrp.visible = true;
+  const startCam = camPos.clone(), startLook = camLook.clone(), seatW = new THREE.Vector3(), nose = new THREE.Vector3(), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
+  const su = rig.seatSanta.userData, bz = new THREE.Vector3(), bzT = new THREE.Vector3();
+  const P0 = new THREE.Vector3(), P1 = new THREE.Vector3(), P2 = new THREE.Vector3(), P3 = new THREE.Vector3();
+  let phase = 'A', skipped = false, hoDone = {}, said = {}, lastY = S.y, lastYaw = S.yaw, lastPos = new THREE.Vector3(S.x, S.y, S.z);
+  const say = (key, t, msg, sec = 4) => { if (!said[key] && t >= 0) { said[key] = 1; toast(msg, sec); } };
+  const hoCycle = (t0) => { if (hoDone[t0]) return; hoDone[t0] = 1; sfx.ho(); ['호!', '호!', '호호!'].forEach((s, i) => setTimeout(() => { if (mode === 'ending') { const b = spawnHo(s, (i - 1) * 1.3); b.born = performance.now() / 1000; sfx.pop(); } }, i * 380)); };
+  const tween0 = { t: 0, dur: END_T.D, fn: null, res: null };
+  const done = new Promise(res => tween0.res = res);
+  tween0.fn = (k, dt) => {
+    let et = k * END_T.D;
+    if (endSkipReq) {
+      endSkipReq = false;
+      if (et < END_T.C) { skipped = true; tween0.t = et = END_T.C; hoBubbles.forEach(b => { rig.inner.remove(b.sp); }); hoBubbles.length = 0; S.x = POLE.x - POLE_R; S.y = 44; S.z = POLE.z; S.yaw = 0; S.speed = 0; endBlend = 1; setFade(1); sky.fog.density = 0.002; snapCamera(); su.model.scale.set(1, 1, 1); su.head.rotation.set(0, 0, 0); rig.seatSanta.position.y = 0.86; }
+      else if (et < END_T.D - 0.3) { tween0.t = tween0.dur; return; }
+    }
+    const [fx, fz] = fwd(), rx = Math.cos(S.yaw), rz = -Math.sin(S.yaw);
+    // ----- A: 호호호 (산타 얼굴 가까이) -----
+    if (et < END_T.A) {
+      say('a', et, '호호호! 모든 선물을 다 배달했어요! 🎅🎁', 4.5);
+      hoCycle(0); if (et > 2.5) hoCycle(2.5);
+      S.speed += (10 - S.speed) * damp(1.5, dt); S.x += fx * S.speed * dt; S.z += fz * S.speed * dt; S.y += Math.max(0, 100 - S.y) * 0.8 * dt;
+      S.vy = (S.y - lastY) / Math.max(dt, 1e-4); lastY = S.y; S.pitchVis = Math.atan2(S.vy, 10) * 0.6; S.roll = 0; S.yawRate = 0;
+      // 몸을 들썩들썩: 배가 출렁, 고개를 젖히고 크게 웃어요
+      const lau = Math.min(1, et / 0.4) * (et < 4.6 ? 1 : Math.max(0, (END_T.A - et) / 0.8));
+      su.model.scale.y = 1 + Math.sin(et * 24) * 0.035 * lau; su.model.scale.x = 1 - Math.sin(et * 24) * 0.015 * lau;
+      su.head.rotation.x = (-0.3 + Math.sin(et * 12) * 0.1) * lau; su.head.rotation.z = Math.sin(et * 6) * 0.08 * lau;
+      rig.seatSanta.position.y = 0.86 + Math.abs(Math.sin(et * 12)) * 0.05 * lau;
+      rig.seatSanta.getWorldPosition(seatW);
+      const w = smooth(clamp(et / 1.6, 0, 1)), dolly = et / END_T.A;
+      rig.inner.localToWorld(tmp.set(3.7 - dolly * 0.9, 3.1 - dolly * 0.2, -4.3 + dolly * 1.2));
+      camPos.lerpVectors(startCam, tmp, w); camLook.lerpVectors(startLook, tmp2.copy(seatW).setY(seatW.y + 1.7), w); camFov = 58 - dolly * 6;
+      setFade(et > END_T.A - 0.3 ? (et - (END_T.A - 0.3)) / 0.3 : 0);
+    }
+    // ----- B: 루돌프의 코가 반짝! -----
+    else if (et < END_T.B) {
+      if (phase === 'A') {
+        phase = 'B'; su.model.scale.set(1, 1, 1); su.head.rotation.set(0, 0, 0); rig.seatSanta.position.y = 0.86;
+        hoBubbles.forEach(b => rig.inner.remove(b.sp)); hoBubbles.length = 0;
+        ensureBeam(); sfx.chime();
+      }
+      const kb = (et - END_T.A) / (END_T.B - END_T.A), e = smooth(kb);
+      say('b', et - END_T.A - 0.1, '루돌프의 코가 반짝반짝 빨갛게 빛나요 ✨', 4.5);
+      S.speed += (7 - S.speed) * damp(1.5, dt); S.x += fx * S.speed * dt; S.z += fz * S.speed * dt; S.vy = 0; S.pitchVis = 0;
+      rig.nose.getWorldPosition(nose);
+      noseBoost = e; setBeam(e, et);
+      for (let i = 0; i < 3; i++) fxSky.emit(nose.x + (Math.random() - .5) * .5, nose.y + (Math.random() - .5) * .5, nose.z + (Math.random() - .5) * .5, (Math.random() - .5) * 3 - fx * 2, Math.random() * 2, (Math.random() - .5) * 3 - fz * 2, 1, .25 + Math.random() * .3, .15, 1.1, 0);
+      tmp.set(nose.x + fx * (7.2 - kb * 2.6) + rx * (3.4 - kb * 6.4), nose.y + 0.7 + kb * 0.6, nose.z + fz * (7.2 - kb * 2.6) + rz * (3.4 - kb * 6.4));
+      camPos.copy(tmp); camLook.set(nose.x, nose.y + 0.1, nose.z); camFov = 50;
+      setFade(Math.max(0, 1 - (et - END_T.A) / 0.3)); if (et > END_T.B - 0.3) setFade((et - (END_T.B - 0.3)) / 0.3);
+    }
+    // ----- C: 북극을 향해 쌩~ -----
+    else if (et < END_T.C) {
+      if (phase !== 'C' && !skipped) {
+        phase = 'C'; P0.set(S.x, S.y, S.z); P1.set(S.x + fx * 70, Math.max(S.y, 90) + 14, S.z + fz * 70); P3.set(POLE.x - POLE_R, 44, POLE.z); P2.set(P3.x, P3.y + 30, P3.z + 150);
+        lastPos.copy(P0); lastYaw = S.yaw; snapCamera(); camFov = 62; endBlend = 0; noseBoost = 1; sfx.sparkle(); sfx.whoosh();
+      }
+      const kc = (et - END_T.B) / (END_T.C - END_T.B), u = smooth(clamp(kc, 0, 1));
+      say('c', et - END_T.B - 0.2, '자, 이제 북극으로 돌아가요! ❄🛷', 4.5);
+      if (!skipped) {
+        bez(P0, P1, P2, P3, u, bz); bezTan(P0, P1, P2, P3, u, bzT);
+        S.x = bz.x; S.y = bz.y; S.z = bz.z;
+        const ny = Math.atan2(-bzT.x, -bzT.z); S.yawRate = clamp(angDiff(ny, lastYaw) / Math.max(dt, 1e-4), -2.5, 2.5) * 0.5 + S.yawRate * 0.5; S.yaw = ny; lastYaw = ny;
+        const sp = lastPos.distanceTo(bz) / Math.max(dt, 1e-4); S.speed += (sp - S.speed) * damp(8, dt); S.vy = (bz.y - lastPos.y) / Math.max(dt, 1e-4); lastPos.copy(bz);
+        S.pitchVis = Math.atan2(S.vy, Math.max(S.speed, 8)) * 0.8; S.roll = S.yawRate * 0.4;
+        updateChaseCam(dt);
+      }
+      noseBoost = 1; setBeam(1, et);
+      endBlend = smooth(clamp(kc * 1.4, 0, 1)); sky.fog.density = lerp(0.0048, 0.002, smooth(clamp(kc * 1.2, 0, 1)));
+      if (kc > 0.12) { rig.nose.getWorldPosition(nose); fxSky.emit(nose.x, nose.y, nose.z, -fx * 8, 0.2, -fz * 8, 1, .3, .2, 1.4, 0); fxSky.emit(nose.x + (Math.random() - .5), nose.y, nose.z + (Math.random() - .5), -fx * 6, 0.2, -fz * 6, 1, .75, .3, 1.2, 0); }
+      for (let i = 0; i < 4; i++) fxSky.emit(S.x + fx * (18 + Math.random() * 20) + (Math.random() - .5) * 26, S.y + (Math.random() - .5) * 14, S.z + fz * (18 + Math.random() * 20) + (Math.random() - .5) * 26, -fx * 60, 0, -fz * 60, .9, .95, 1, .45, 0);   // 속도감 줄무늬
+      setFade(Math.max(0, 1 - (et - END_T.B) / 0.35));
+    }
+    // ----- D: 북극 마을 위를 빙글빙글 -----
+    else {
+      if (phase !== 'D') { phase = 'D'; poleAng = Math.PI; poleSpin = 0; if (!skipped) { S.speed = 0; } camFov = 56; sfx.chime(); ensureBeam(); noseBoost = 1; endBlend = 1; sky.fog.density = 0.002; }
+      say('d', et - END_T.C - 0.4, '북극에 도착! 모두 메리 크리스마스! 🎄', 5);
+      poleOrbit(dt, et - END_T.C);
+      setFade(skipped ? Math.max(0, 1 - (et - END_T.C) / 0.8) : 0);
+      noseBoost = 1; setBeam(1, et); poleCheer(dt, et - END_T.C);
+    }
+    // ----- 공통: 호호호 말풍선 -----
+    const now = performance.now() / 1000;
+    for (let i = hoBubbles.length - 1; i >= 0; i--) {
+      const b = hoBubbles[i]; if (b.born === null) continue;
+      const age = now - b.born, pop = age < 0.25 ? 1.35 * Math.sin(age / 0.25 * Math.PI / 2) : 1.35 - Math.min(0.25, (age - 0.25) * 0.6);
+      b.sp.scale.set(2.1 * pop, 1.05 * pop, 1); b.sp.position.set(b.dx * 0.8, 3.1 + age * 0.45, 0.3); b.sp.material.opacity = clamp(1 - (age - 1.1) / 0.5, 0, 1);
+      if (age > 1.7) { rig.inner.remove(b.sp); b.sp.material.dispose(); hoBubbles.splice(i, 1); }
+    }
+    if (poleGrp.visible && chimneyPos) { smokeT -= dt; if (smokeT <= 0) { smokeT = 0.12; fxSky.emit(chimneyPos.x, chimneyPos.y, chimneyPos.z, 0.5, 1.6, 0.2, .85, .88, .95, 3.4, -0.05); } }
+  };
+  endTw = tween0; tweens.push(tween0);
+  return done.then(() => { endTw = null; if (mode === 'ending') win(); });
+}
+function ensureBeam() {
+  if (beamSprites.length) return;
+  const nose = new THREE.Vector3(); rig.nose.getWorldPosition(nose); rig.inner.worldToLocal(nose);
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(255, 60, 40), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0 }));
+    const d = 2 + i * 3.6; sp.position.set(nose.x, nose.y, nose.z - d); sp.scale.setScalar(5 + i * 3); rig.inner.add(sp); beamSprites.push(sp);
+  }
+}
+function setBeam(e, et) { beamSprites.forEach((b, i) => { b.material.opacity = e * 0.075 * (1 - i / beamSprites.length * 0.6) * (0.85 + Math.sin(et * 7 + i) * 0.15); }); }
+// 북극 기둥 둘레를 천천히 도는 썰매 (엔딩 마지막 장면 · 승리 화면에서도 계속 돌아요)
+function poleOrbit(dt, t) {
+  poleSpin = Math.min(0.26, poleSpin + dt * 0.12); poleAng += poleSpin * dt;
+  const a = poleAng, px = POLE.x + Math.cos(a) * POLE_R, pz = POLE.z + Math.sin(a) * POLE_R, py = 44 + Math.sin(a * 3) * 2.5;
+  S.vy = (py - S.y) / Math.max(dt, 1e-4); S.x = px; S.y = py; S.z = pz; S.yaw = Math.PI - a; S.yawRate = poleSpin; S.speed = poleSpin * POLE_R; S.pitchVis = 0; S.roll = 0.22;
+  const co = 40, cx = POLE.x + Math.cos(a - 0.35) * (POLE_R + co), cz = POLE.z + Math.sin(a - 0.35) * (POLE_R + co);
+  camPos.lerp(_v1.set(cx, 62, cz), damp(2.2, dt)); camLook.lerp(_v1.set(lerp(S.x, POLE.x, 0.3), 40, lerp(S.z, POLE.z, 0.3)), damp(4, dt)); camFov = 56;
+}
+function poleCheer(dt, t) {
+  fwT -= dt;
+  if (fwT <= 0) {
+    fwT = 0.55 + Math.random() * 0.5; const a = Math.random() * 6.283, r = 10 + Math.random() * 55;
+    fxSky.burst(POLE.x + Math.cos(a) * r, 62 + Math.random() * 40, POLE.z + Math.sin(a) * r, 46, 10, RAINBOW, 1.7, 3); sfx.sparkle();
+  }
+}
 function win() {
-  mode = 'win'; winT = 0; setPrompt(''); $('goal').textContent = ''; aim.visible = false;
+  mode = 'win'; winT = 0; document.body.classList.remove('cine'); setPrompt(''); $('goal').textContent = ''; aim.visible = false;
   const m = Math.floor(G.time / 60), s = Math.floor(G.time % 60);
   const before = G.time < T.DAWN_SECONDS, stars = 1 + (before ? 1 : 0) + (G.milk >= T.MILK_STAR ? 1 : 0);
-  $('winText').innerHTML = `${HOUSES.length}곳 모두 선물 배달 성공! 아이들은 아무것도 모른 채 쿨쿨~ 😴<br>걸린 시간 <b>${m}분 ${s}초</b> ${before ? '(해 뜨기 전 도착 🌙)' : '(날이 밝아 버렸어요 🌅)'}<br>완벽한 다이빙 <b>${G.perfectDives}번</b> · 깨끗한 배관 <b>${G.perfect}번</b> · ⭐ 별 고리 <b>${G.rings}개</b> · 모은 우유 🥛 <b>${G.milk}개</b><br><span style="font-size:30px">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
+  $('winText').innerHTML = `${HOUSES.length}곳 모두 선물 배달 성공! 아이들은 아무것도 모른 채 쿨쿨~ 😴<br>산타와 루돌프는 북극 집에 무사히 도착했어요 🏠❄<br>걸린 시간 <b>${m}분 ${s}초</b> ${before ? '(해 뜨기 전 도착 🌙)' : '(날이 밝아 버렸어요 🌅)'}<br>완벽한 다이빙 <b>${G.perfectDives}번</b> · 깨끗한 배관 <b>${G.perfect}번</b> · ⭐ 별 고리 <b>${G.rings}개</b> · 모은 우유 🥛 <b>${G.milk}개</b><br><span style="font-size:30px">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`;
   $('win').classList.remove('hidden'); sfx.chime();
 }
 function startGame() {
@@ -2013,14 +2240,16 @@ function loop(now) {
     updateChaseCam(dt, titleAngle);
   } else if (running) {
     runTweens(dt);
-    if (mode !== 'win' && mode !== 'title') G.time += dt;
+    if (mode !== 'win' && mode !== 'ending' && mode !== 'title') G.time += dt;
     if (mode === 'fly') { updateFly(dt, true); updateChaseCam(dt); }
     else if (mode === 'dive' || (mode === 'leaving' && curScene === sky)) { updateFly(dt, false, 0); }
     else if (mode === 'pipe') updatePipe(dt);
     else if (mode === 'house') updateHouse(dt);
     else if (mode === 'win') {
-      winT += dt; S.yaw += dt * 0.5; S.yawRate = 0.5; updateFly(dt, false, 16); S.y += (130 - S.y) * damp(0.7, dt); updateChaseCam(dt, winT * 0.4);
-      if (Math.random() < dt * 3) { const a = Math.random() * 6.28, r = 20 + Math.random() * 20; fxSky.burst(S.x + Math.cos(a) * r, S.y + 15 + Math.random() * 15, S.z + Math.sin(a) * r, 40, 9, RAINBOW, 1.6, 4); sfx.sparkle(); }
+      winT += dt;
+      if (poleGrp && poleGrp.visible) { poleOrbit(dt, winT); poleCheer(dt, winT); }
+      else { S.yaw += dt * 0.5; S.yawRate = 0.5; updateFly(dt, false, 16); S.y += (130 - S.y) * damp(0.7, dt); updateChaseCam(dt, winT * 0.4); }
+      if (!(poleGrp && poleGrp.visible) && Math.random() < dt * 3) { const a = Math.random() * 6.28, r = 20 + Math.random() * 20; fxSky.burst(S.x + Math.cos(a) * r, S.y + 15 + Math.random() * 15, S.z + Math.sin(a) * r, 40, 9, RAINBOW, 1.6, 4); sfx.sparkle(); }
     }
     if (G.time > T.DAWN_SECONDS && !G.dawnToast && mode === 'fly') { G.dawnToast = true; toast('날이 밝아 와요! 🌅 서둘러요'); }
     actionQ = false;
@@ -2058,11 +2287,11 @@ function loop(now) {
       if (aim.visible) aimRing.scale.setScalar(1 + Math.sin(time * 8) * 0.1);
       lightsMat.size = 0.9 + Math.sin(time * 4) * 0.2;
       // 하늘 색: 밤 → 새벽 / 별 반짝 / 오로라 / 그림자를 만드는 달빛은 썰매를 따라다녀요
-      const p = clamp(G.time / T.DAWN_SECONDS, 0, 1);
+      const p = clamp(G.time / T.DAWN_SECONDS, 0, 1) * (1 - endBlend);
       if (p < 0.7) skyBg.lerpColors(NIGHT, MIDC, p / 0.7); else skyBg.lerpColors(MIDC, DAWNC, (p - 0.7) / 0.3);
       sky.fog.color.copy(skyBg); facadeMat.emissiveIntensity = 1 - p * 0.85; hemi.intensity = 0.62 + p * 0.5; moonLight.intensity = 1.05 - p * 0.45;
       starMat.opacity = (0.75 + 0.25 * Math.sin(time * 2.1)) * (1 - p); starMat2.opacity = (0.75 + 0.25 * Math.sin(time * 2.1 + 3)) * (1 - p);
-      auroraU.t.value = time; auroraU.a.value = 1 - p * 0.9;
+      auroraU.t.value = time; auroraU.a.value = 1 - p * 0.9 + endBlend * 0.55;
       sunBall.position.y = lerp(-60, 60, clamp((p - 0.55) / 0.45, 0, 1));
       skyDome.position.set(camPos.x, 0, camPos.z);
       moonLight.target.position.set(S.x + 4, 0, S.z + 3); moonLight.position.copy(moonLight.target.position).addScaledVector(MOON_DIR, 260);
@@ -2120,6 +2349,7 @@ requestAnimationFrame(loop);
 setTimeout(() => {
   try {
     renderer.compile(shaft, camera);
+    buildPole(); poleGrp.visible = true; renderer.compile(sky, camera); poleGrp.visible = false;
     if (!started) { buildPipes(0); PM.scene.add(santa); renderer.compile(PM.scene, camera); clearPipes(); }
     const h0 = buildHouse(0); h0.scene.add(santa); renderer.compile(h0.scene, camera); h0.scene.remove(santa); disposeScene(h0.scene);
   } catch (e) { console.warn('미리 준비 실패(무시해도 돼요)', e); }

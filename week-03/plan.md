@@ -18,6 +18,7 @@
 ## 2. 어디서 돌아가는지
 - 내 컴퓨터 (Windows) 바탕화면
 - 만드는 동안은 `python pet.py` 로 켜고, 마지막에는 더블클릭으로 켜지는 `.exe` 로 묶음
+- 이 컴퓨터는 Windows **스마트 앱 컨트롤**이 켜져 있어서 서명 없는 `.exe` 가 막힘 → 평소에는 `펭귄켜기.bat` 더블클릭으로 켬 (스마트 앱 컨트롤은 끄지 않기로 함)
 - `.exe` 는 내 컴퓨터에만 두고, GitHub 에는 코드와 그림만 올림
 
 ## 3. 재료
@@ -91,12 +92,18 @@
 
 ### 6단계 · .exe 로 묶기
 - PyInstaller 로 `dist/` 에 더블클릭용 `.exe` 만들기 (그림이 안에 같이 들어가게)
+- 묶는 명령 (week-03 폴더에서):
+  ```
+  .\.venv\Scripts\python -m PyInstaller --noconfirm --clean --onefile --windowed --name penguin-pet --add-data "frames;frames" --hidden-import pynput.keyboard._win32 --hidden-import pynput.mouse._win32 pet.py
+  ```
+- 결과: `dist/penguin-pet.exe` (약 41MB) 는 만들어졌지만, 스마트 앱 컨트롤이 "An Application Control policy has blocked this file" 로 실행을 막음
+- 대신 `펭귄켜기.bat` 을 만듦: 더블클릭하면 `.venv` 의 `pythonw.exe` 로 `pet.py` 를 켬 (Python 은 서명돼 있어서 막히지 않음)
 - **확인할 것** (모두 "예"면 커밋)
-  - `dist` 폴더의 `.exe` 를 더블클릭하면 검은 명령 창 없이 펭귄만 뜨나요?
-  - `.exe` 로 켠 펭귄도 끌기·항상 위·우클릭 `종료` 가 되나요? (2단계)
-  - `.exe` 로 켠 펭귄도 타자·만세·졸기·횟수 숫자가 되나요? (3~5단계)
+  - `펭귄켜기.bat` 을 더블클릭하면 펭귄이 오른쪽 아래에 뜨나요? (검은 창은 잠깐 떴다 사라져도 됨)
+  - 이렇게 켠 펭귄도 끌기·항상 위·우클릭 `종료` 가 되나요? (2단계)
+  - 이렇게 켠 펭귄도 타자·만세·졸기·횟수 숫자가 되나요? (3~5단계)
   - `git status` 를 하면 `dist`, `build`, `.exe` 가 목록에 안 보이나요?
-- **커밋**: `week-03: exe 로 묶는 방법 정리` (README 나 계획서에 묶는 명령 적기)
+- **커밋**: `week-03: 더블클릭으로 켜기 (펭귄켜기.bat), exe 묶는 방법 정리`
 
 ## 5. 하지 말 것
 - 어떤 키를 눌렀는지는 저장도 전송도 하지 않고, 몇 번 눌렀는지만 센다

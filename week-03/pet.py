@@ -30,7 +30,9 @@ CHEER_SECONDS = 1   # 만세를 몇 초 동안 할지
 SLEEP_SECONDS = 5   # 몇 초 동안 안 치면 졸지
 COUNT_HEIGHT = 22   # 펭귄 아래 횟수 글씨 칸의 높이 (픽셀)
 
-FRAMES = Path(__file__).parent / "frames"
+# .exe 로 묶으면 그림이 임시 폴더(sys._MEIPASS)에 풀린다. 그냥 실행하면 이 파일 옆 frames 폴더.
+BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+FRAMES = BASE / "frames"
 CHEER_FRAME = 1         # 만세
 TYPING_FRAMES = (2, 3)  # 키를 누를 때마다 번갈아 보여 줄 그림
 SLEEP_FRAME = 4         # 졸기

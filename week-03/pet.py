@@ -5,6 +5,8 @@
 - 마우스 왼쪽 버튼으로 끌어서 옮기기
 - 오른쪽 클릭 → "종료"
 - 키를 누를 때마다 앞발이 번갈아 내려간다 (2.png ↔ 3.png)
+- 100번 칠 때마다 1초 동안 만세 (1.png)
+- 5초 동안 안 치면 졸기 (4.png), 다시 치면 깨어남
 
 키를 "몇 번" 눌렀는지만 센다.
 어떤 키를 눌렀는지는 보지도, 저장하지도, 보내지도 않는다.
@@ -15,16 +17,21 @@ import sys
 from pathlib import Path
 
 from pynput import keyboard
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
 
 # ---- 바꾸기 쉬운 숫자들 ----
 PET_SIZE = 160      # 펭귄 크기 (가로 = 세로, 픽셀)
 EDGE_MARGIN = 16    # 화면 가장자리에서 떨어진 거리 (픽셀)
+CHEER_EVERY = 100   # 몇 번 칠 때마다 만세할지
+CHEER_SECONDS = 1   # 만세를 몇 초 동안 할지
+SLEEP_SECONDS = 5   # 몇 초 동안 안 치면 졸지
 
 FRAMES = Path(__file__).parent / "frames"
+CHEER_FRAME = 1         # 만세
 TYPING_FRAMES = (2, 3)  # 키를 누를 때마다 번갈아 보여 줄 그림
+SLEEP_FRAME = 4         # 졸기
 
 
 class KeyCounter(QObject):
@@ -70,14 +77,43 @@ class Pet(QWidget):
 
         self.press_count = 0  # 지금까지 누른 횟수 (숫자 하나만 기억한다)
 
+        # 만세 타이머: 만세가 끝나면 다시 타자 그림으로
+        self.cheer_timer = QTimer(self)
+        self.cheer_timer.setSingleShot(True)
+        self.cheer_timer.timeout.connect(self.show_typing_frame)
+
+        # 졸기 타이머: 키를 누를 때마다 처음부터 다시 잰다
+        self.sleep_timer = QTimer(self)
+        self.sleep_timer.setSingleShot(True)
+        self.sleep_timer.timeout.connect(self.fall_asleep)
+        self.sleep_timer.start(SLEEP_SECONDS * 1000)
+
         self.drag_offset = None
         self.move_to_corner()
 
+    def show_frame(self, number):
+        self.picture.setPixmap(self.frames[number])
+
+    def show_typing_frame(self):
+        """누른 횟수가 짝수면 ②, 홀수면 ③ → 누를 때마다 앞발이 번갈아 바뀐다."""
+        self.show_frame(TYPING_FRAMES[self.press_count % 2])
+
+    def fall_asleep(self):
+        self.cheer_timer.stop()
+        self.show_frame(SLEEP_FRAME)
+
     def on_key(self):
-        """키가 한 번 눌릴 때마다: 횟수 +1, 앞발 바꾸기."""
+        """키가 한 번 눌릴 때마다: 횟수 +1, 그림 바꾸기, 졸기 타이머 다시 시작."""
         self.press_count += 1
-        frame = TYPING_FRAMES[self.press_count % 2]
-        self.picture.setPixmap(self.frames[frame])
+        self.sleep_timer.start(SLEEP_SECONDS * 1000)
+
+        if self.press_count % CHEER_EVERY == 0:
+            # 100, 200, 300 ... 번째: 만세!
+            self.show_frame(CHEER_FRAME)
+            self.cheer_timer.start(CHEER_SECONDS * 1000)
+        elif not self.cheer_timer.isActive():
+            # 만세 중에는 1초가 끝날 때까지 만세 자세를 유지한다
+            self.show_typing_frame()
 
     def load_frame(self, number):
         """frames/번호.png 를 펫 크기로 부드럽게 줄여서 돌려준다."""

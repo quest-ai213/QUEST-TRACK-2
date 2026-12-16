@@ -7,6 +7,7 @@
 - 키를 누를 때마다 앞발이 번갈아 내려간다 (2.png ↔ 3.png)
 - 100번 칠 때마다 1초 동안 만세 (1.png)
 - 5초 동안 안 치면 졸기 (4.png), 다시 치면 깨어남
+- 펭귄 아래에 누른 횟수를 작게 보여 줌 (예: 123타). 끄면 0부터 다시 시작
 
 키를 "몇 번" 눌렀는지만 센다.
 어떤 키를 눌렀는지는 보지도, 저장하지도, 보내지도 않는다.
@@ -27,6 +28,7 @@ EDGE_MARGIN = 16    # 화면 가장자리에서 떨어진 거리 (픽셀)
 CHEER_EVERY = 100   # 몇 번 칠 때마다 만세할지
 CHEER_SECONDS = 1   # 만세를 몇 초 동안 할지
 SLEEP_SECONDS = 5   # 몇 초 동안 안 치면 졸지
+COUNT_HEIGHT = 22   # 펭귄 아래 횟수 글씨 칸의 높이 (픽셀)
 
 FRAMES = Path(__file__).parent / "frames"
 CHEER_FRAME = 1         # 만세
@@ -67,15 +69,29 @@ class Pet(QWidget):
         # 창 배경을 투명하게 → 펭귄만 보인다
         self.setAttribute(Qt.WA_TranslucentBackground)
 
+        self.press_count = 0  # 지금까지 누른 횟수 (숫자 하나만 기억한다)
+
         # 그림 4장을 미리 줄여 둔다 (누를 때마다 새로 읽으면 느리다)
         self.frames = {n: self.load_frame(n) for n in range(1, 5)}
 
         self.picture = QLabel(self)
         self.picture.setPixmap(self.frames[1])
         self.picture.resize(PET_SIZE, PET_SIZE)
-        self.resize(PET_SIZE, PET_SIZE)
 
-        self.press_count = 0  # 지금까지 누른 횟수 (숫자 하나만 기억한다)
+        # 펭귄 아래 횟수 글씨 (반투명 흰 바탕이라 어떤 배경에서도 잘 보인다)
+        self.count_label = QLabel("0타", self)
+        self.count_label.setAlignment(Qt.AlignCenter)
+        self.count_label.setStyleSheet(
+            "QLabel {"
+            " background: rgba(255, 255, 255, 210);"
+            " color: #333344;"
+            " border-radius: 9px;"
+            " font-size: 12px; font-weight: bold;"
+            " padding: 0 8px; }"
+        )
+        self.update_count_label()
+
+        self.resize(PET_SIZE, PET_SIZE + COUNT_HEIGHT)
 
         # 만세 타이머: 만세가 끝나면 다시 타자 그림으로
         self.cheer_timer = QTimer(self)
@@ -91,6 +107,14 @@ class Pet(QWidget):
         self.drag_offset = None
         self.move_to_corner()
 
+    def update_count_label(self):
+        """숫자를 바꾸고, 글씨 길이에 맞춰 펭귄 아래 가운데에 놓는다."""
+        self.count_label.setText(f"{self.press_count:,}타")
+        self.count_label.adjustSize()
+        w = self.count_label.width()
+        h = COUNT_HEIGHT - 4
+        self.count_label.setGeometry((PET_SIZE - w) // 2, PET_SIZE + 2, w, h)
+
     def show_frame(self, number):
         self.picture.setPixmap(self.frames[number])
 
@@ -105,6 +129,7 @@ class Pet(QWidget):
     def on_key(self):
         """키가 한 번 눌릴 때마다: 횟수 +1, 그림 바꾸기, 졸기 타이머 다시 시작."""
         self.press_count += 1
+        self.update_count_label()
         self.sleep_timer.start(SLEEP_SECONDS * 1000)
 
         if self.press_count % CHEER_EVERY == 0:

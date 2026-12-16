@@ -8,6 +8,7 @@
 - 100번 칠 때마다 1초 동안 만세 (1.png)
 - 5초 동안 안 치면 졸기 (4.png), 다시 치면 깨어남
 - 펭귄 아래에 누른 횟수를 작게 보여 줌 (예: 123타). 끄면 0부터 다시 시작
+- 졸 때 머리 위에 말풍선으로 zzz 가 뜬다 (z → zz → zzz 반복)
 
 키를 "몇 번" 눌렀는지만 센다.
 어떤 키를 눌렀는지는 보지도, 저장하지도, 보내지도 않는다.
@@ -19,7 +20,7 @@ from pathlib import Path
 
 from pynput import keyboard
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
 
 # ---- 바꾸기 쉬운 숫자들 ----
@@ -29,6 +30,8 @@ CHEER_EVERY = 100   # 몇 번 칠 때마다 만세할지
 CHEER_SECONDS = 1   # 만세를 몇 초 동안 할지
 SLEEP_SECONDS = 5   # 몇 초 동안 안 치면 졸지
 COUNT_HEIGHT = 22   # 펭귄 아래 횟수 글씨 칸의 높이 (픽셀)
+BUBBLE_SPACE = 34   # 펭귄 위 zzz 말풍선 자리의 높이 (픽셀)
+ZZZ_STEP_MS = 500   # z → zz → zzz 가 바뀌는 빠르기 (밀리초)
 
 # .exe 로 묶으면 그림이 임시 폴더(sys._MEIPASS)에 풀린다. 그냥 실행하면 이 파일 옆 frames 폴더.
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
@@ -60,6 +63,39 @@ class KeyCounter(QObject):
         self.pressed.emit()
 
 
+class SleepBubble(QWidget):
+    """생각 풍선 모양 말풍선. 둥근 네모 + 펭귄 머리 쪽으로 작은 동그라미 2개."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.text = "zzz"
+        self.resize(62, BUBBLE_SPACE + 4)
+
+    def set_text(self, text):
+        self.text = text
+        self.update()  # 다시 그리기
+
+    def paintEvent(self, _event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setPen(QPen(QColor("#333344"), 1.5))
+        painter.setBrush(QColor(255, 255, 255, 235))
+
+        # 몸통 (둥근 네모)
+        painter.drawRoundedRect(8, 1, 52, 24, 12, 12)
+        # 꼬리 (왼쪽 아래 = 펭귄 머리 쪽으로 작아지는 동그라미)
+        painter.drawEllipse(9, 25, 7, 7)
+        painter.drawEllipse(3, 32, 4, 4)
+
+        # 글씨
+        font = QFont()
+        font.setPixelSize(14)
+        font.setBold(True)
+        painter.setFont(font)
+        painter.setPen(QColor("#555577"))
+        painter.drawText(8, 1, 52, 24, Qt.AlignCenter, self.text)
+
+
 class Pet(QWidget):
     def __init__(self):
         super().__init__()
@@ -76,9 +112,18 @@ class Pet(QWidget):
         # 그림 4장을 미리 줄여 둔다 (누를 때마다 새로 읽으면 느리다)
         self.frames = {n: self.load_frame(n) for n in range(1, 5)}
 
+        # 맨 위는 말풍선 자리, 그 아래에 펭귄
         self.picture = QLabel(self)
         self.picture.setPixmap(self.frames[1])
-        self.picture.resize(PET_SIZE, PET_SIZE)
+        self.picture.setGeometry(0, BUBBLE_SPACE, PET_SIZE, PET_SIZE)
+
+        # zzz 말풍선 (졸 때만 보인다). 펭귄 머리 오른쪽 위에 둔다.
+        self.bubble = SleepBubble(self)
+        self.bubble.move(PET_SIZE - self.bubble.width() - 2, 0)
+        self.bubble.hide()
+        self.zzz_step = 0
+        self.zzz_timer = QTimer(self)
+        self.zzz_timer.timeout.connect(self.next_zzz)
 
         # 펭귄 아래 횟수 글씨 (반투명 흰 바탕이라 어떤 배경에서도 잘 보인다)
         self.count_label = QLabel("0타", self)
@@ -93,7 +138,7 @@ class Pet(QWidget):
         )
         self.update_count_label()
 
-        self.resize(PET_SIZE, PET_SIZE + COUNT_HEIGHT)
+        self.resize(PET_SIZE, BUBBLE_SPACE + PET_SIZE + COUNT_HEIGHT)
 
         # 만세 타이머: 만세가 끝나면 다시 타자 그림으로
         self.cheer_timer = QTimer(self)
@@ -115,7 +160,7 @@ class Pet(QWidget):
         self.count_label.adjustSize()
         w = self.count_label.width()
         h = COUNT_HEIGHT - 4
-        self.count_label.setGeometry((PET_SIZE - w) // 2, PET_SIZE + 2, w, h)
+        self.count_label.setGeometry((PET_SIZE - w) // 2, BUBBLE_SPACE + PET_SIZE + 2, w, h)
 
     def show_frame(self, number):
         self.picture.setPixmap(self.frames[number])
@@ -127,11 +172,26 @@ class Pet(QWidget):
     def fall_asleep(self):
         self.cheer_timer.stop()
         self.show_frame(SLEEP_FRAME)
+        # zzz 말풍선 켜기
+        self.zzz_step = 0
+        self.next_zzz()
+        self.bubble.show()
+        self.zzz_timer.start(ZZZ_STEP_MS)
+
+    def next_zzz(self):
+        """z → zz → zzz → z → ... 순서로 바꾼다."""
+        self.zzz_step = self.zzz_step % 3 + 1
+        self.bubble.set_text("z" * self.zzz_step)
+
+    def wake_up(self):
+        self.zzz_timer.stop()
+        self.bubble.hide()
 
     def on_key(self):
         """키가 한 번 눌릴 때마다: 횟수 +1, 그림 바꾸기, 졸기 타이머 다시 시작."""
         self.press_count += 1
         self.update_count_label()
+        self.wake_up()
         self.sleep_timer.start(SLEEP_SECONDS * 1000)
 
         if self.press_count % CHEER_EVERY == 0:

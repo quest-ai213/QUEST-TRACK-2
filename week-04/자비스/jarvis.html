@@ -1,0 +1,325 @@
+<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>J.A.R.V.I.S. · 라이브 배경화면</title>
+<style>
+*{margin:0;box-sizing:border-box}
+:root{--inset:0px} /* 작업표시줄 높이만큼 글자를 위로 올림 */
+html,body{background:#010814;overflow:hidden;height:100%;font-family:"Segoe UI","Malgun Gothic",sans-serif;color:#bff8ff;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#cam{position:fixed;left:24px;bottom:calc(var(--inset) + 24px);width:220px;transform:scaleX(-1);border:1px solid #20edff88;border-radius:6px;opacity:.55;box-shadow:0 0 18px #00d9ff55}
+#hud{position:fixed;left:50%;bottom:calc(var(--inset) + 5vh);transform:translateX(-50%);text-align:center;width:min(900px,80vw);pointer-events:none;text-shadow:0 0 10px #00d9ff}
+#status{font-size:15px;letter-spacing:.18em;opacity:.8}
+#you{font-size:20px;margin-top:10px;min-height:28px;color:#ffffff;opacity:.85}
+#replyEn{font-size:17px;margin-top:8px;min-height:24px;color:#e2fdff;opacity:.75;font-style:italic}
+#reply{font-size:26px;margin-top:4px;min-height:36px;color:#7ff3ff;font-weight:600}
+#top{position:fixed;left:28px;top:22px;font-size:13px;letter-spacing:.3em;opacity:.7;text-shadow:0 0 8px #00d9ff}
+#help{position:fixed;right:28px;bottom:calc(var(--inset) + 24px);font-size:12px;line-height:1.7;text-align:right;opacity:.45}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#20edff;margin-right:8px;box-shadow:0 0 10px #20edff;vertical-align:1px}
+.hot .dot{background:#ffc46e;box-shadow:0 0 14px #ffa52f}
+</style>
+<canvas id="c"></canvas>
+<video id="cam" autoplay muted playsinline></video>
+<div id="top">J.A.R.V.I.S. · ONLINE</div>
+<div id="hud"><div id="status"><span class="dot"></span>시스템 부팅 중…</div><div id="you"></div><div id="replyEn"></div><div id="reply"></div></div>
+<div id="help">주먹 쥐기 · 집기 = 코어 잡기<br>두 손으로 잡고 손을 맞대면 = 펑!<br>"자비스?" 라고 부르기<br>오른쪽 위 모서리를 당기면 = 원래 바탕화면</div>
+<script type="module">
+const TOKEN='__TOKEN__';
+const DW=1672,DH=941,HX=947,HY=409,CORE_R=268,tau=Math.PI*2;
+const cv=document.getElementById('c'),c=cv.getContext('2d',{alpha:false});
+const video=document.getElementById('cam'),$status=document.getElementById('status'),$you=document.getElementById('you'),$reply=document.getElementById('reply'),$replyEn=document.getElementById('replyEn');
+const ice='#b5faff',cyan='#20edff',gold='#ffc46e';
+const bg=new Image();bg.src='/bg.png';
+document.documentElement.style.setProperty('--inset',((+new URLSearchParams(location.search).get('bottom'))||0)/devicePixelRatio+'px');
+const report=s=>fetch('/log',{method:'POST',headers:{'X-Jarvis-Token':TOKEN},body:JSON.stringify({text:s})}).catch(()=>{}); // 상태만 기록 (말한 내용은 X)
+
+// ---------- 화면 크기 / 좌표 ----------
+let W,H,dpr,S,OX,OY;
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;S=Math.max(W/DW,H/DH)*1.04;OX=(W-DW*S)/2;OY=(H-DH*S)/2}
+addEventListener('resize',resize);resize();
+let parX=0,parY=0,shake=0;            // 얼굴 위치에 따른 입체 효과, 폭발 흔들림
+const toDesign=(sx,sy)=>[(sx-OX)/S-parX,(sy-OY)/S-parY];
+
+// ---------- 그리기 도구 (원래 홀로그램과 같은 스타일) ----------
+function spot(color){const b=document.createElement('canvas');b.width=b.height=64;const q=b.getContext('2d');
+ const g=q.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.11,'#fff');g.addColorStop(.19,color);g.addColorStop(.36,color+'65');g.addColorStop(1,color+'00');q.fillStyle=g;q.fillRect(0,0,64,64);return b}
+const cold=spot('#00ceff'),warm=spot('#ffa52f');
+function dot(x,y,r,a=1,orange=false){c.globalAlpha=Math.max(0,Math.min(1,a));c.drawImage(orange?warm:cold,x-r,y-r,2*r,2*r)}
+function arc(x,y,r,u,span,col,w,a){c.globalAlpha=a;c.lineWidth=w;c.strokeStyle=col;c.beginPath();c.arc(x,y,r,u,u+span);c.stroke()}
+function runner(r,u,span,orange=false){for(let i=0;i<15;i++)arc(HX,HY,r,u-span*(15-i)/15,span/15+.0009,orange?gold:ice,1.75,.04+.061*i);dot(HX+r*Math.cos(u),HY+r*Math.sin(u),orange?15:19,1,orange)}
+
+// 코어(가운데 구슬)를 배경 그림에서 오려서 따로 움직일 수 있게
+let coreImg=null;
+bg.onload=()=>{const k=600;coreImg=document.createElement('canvas');coreImg.width=coreImg.height=k;const q=coreImg.getContext('2d');
+ q.drawImage(bg,k/2-HX,k/2-HY);q.globalCompositeOperation='destination-in';
+ const g=q.createRadialGradient(k/2,k/2,CORE_R-14,k/2,k/2,CORE_R+16);g.addColorStop(0,'#000');g.addColorStop(1,'#0000');q.fillStyle=g;q.fillRect(0,0,k,k)};
+
+// ---------- 코어 상태 ----------
+const core={x:HX,y:HY,s:1,vx:0,vy:0,vs:0,mode:'home',t:0,alpha:1};
+let parts=[],waves=[],flash=0,boomAt=0;
+
+// ---------- 소리 (Web Audio) ----------
+let ac=null;const audio=()=>ac||(ac=new AudioContext());
+function tone(f,dur,type='sine',vol=.15,slide=0){const a=audio(),o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(slide,a.currentTime+dur);
+ g.gain.setValueAtTime(vol,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+dur);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+dur)}
+function boomSound(){const a=audio(),n=a.sampleRate*1.6,buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.5);
+ const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=buf;f.type='lowpass';f.frequency.setValueAtTime(3000,a.currentTime);f.frequency.exponentialRampToValueAtTime(80,a.currentTime+1.4);g.gain.value=.9;
+ s.connect(f).connect(g).connect(a.destination);s.start();tone(90,1.2,'sine',.6,30);tone(1400,.5,'triangle',.08,200)}
+
+// ---------- 폭발! ----------
+function explode(){
+ if(core.mode==='boom'||core.mode==='reform')return;
+ core.mode='boom';boomAt=performance.now();flash=1;shake=28;boomSound();
+ const cols=[ice,cyan,'#ffffff',gold,'#48a8fa'];
+ for(let i=0;i<900;i++){const a=Math.random()*tau,sp=Math.pow(Math.random(),.6)*26+2;
+  parts.push({x:core.x+Math.cos(a)*Math.random()*CORE_R*core.s*.7,y:core.y+Math.sin(a)*Math.random()*CORE_R*core.s*.7,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:.006+Math.random()*.014,r:1+Math.random()*3.5,col:cols[i%5],line:i%3===0})}
+ for(let i=0;i<4;i++)waves.push({x:core.x,y:core.y,r:20,v:22-i*4,a:1-i*.15,w:6-i});
+ setReply('펑!','');
+}
+function reform(){
+ core.mode='reform';core.x=HX;core.y=HY;core.s=.05;core.vs=0;core.alpha=0;core.t=performance.now();tone(300,1.2,'sine',.12,1200);
+ for(let i=0;i<500;i++){const a=Math.random()*tau,d=600+Math.random()*700;parts.push({x:HX+Math.cos(a)*d,y:HY+Math.sin(a)*d,tx:HX+Math.cos(a)*Math.random()*200,ty:HY+Math.sin(a)*Math.random()*200,life:1,decay:0,r:1+Math.random()*2.5,col:i%4?cyan:ice,home:true,delay:Math.random()*.5})}
+}
+
+// ---------- 손 / 얼굴 인식 (MediaPipe) ----------
+let hands=[],face=null,handLM=null,faceDet=null,lastFace=0,frameN=0,greeted=false;
+const BONES=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+// 카메라는 바탕화면이 보일 때만 켬 (다른 창으로 가려지면 끔)
+let camStream=null,camWanted=true;
+async function startCamera(){
+ if(camStream)return true;
+ try{const s=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480}});
+  if(!camWanted){s.getTracks().forEach(t=>t.stop());return false}
+  camStream=s;video.srcObject=s;report('camera:on');return true}
+ catch(e){report('camera:fail '+e.name);return false}
+}
+function stopCamera(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;video.srcObject=null;report('camera:off')}hands=[];face=null}
+async function startVision(){
+ try{const mic=await navigator.mediaDevices.getUserMedia({audio:true});startMic(mic)}catch(e){report('mic:fail '+e.name)}
+ if(!await startCamera()&&camWanted){setStatus('카메라를 찾을 수 없어요 · 음성만 사용');return} // 쉬는 중이면 엔진은 미리 불러 둠
+ try{
+  setStatus('손·얼굴 인식 엔진 불러오는 중…');
+  const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const {FilesetResolver,HandLandmarker,FaceDetector}=await import(V+'/vision_bundle.mjs');
+  const files=await FilesetResolver.forVisionTasks(V+'/wasm');
+  const make=async(cls,opt,delegate)=>cls.createFromOptions(files,{...opt,baseOptions:{...opt.baseOptions,delegate},runningMode:'VIDEO'});
+  const hOpt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},numHands:2,minHandDetectionConfidence:.5,minTrackingConfidence:.5};
+  const fOpt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite'}};
+  try{handLM=await make(HandLandmarker,hOpt,'GPU')}catch{handLM=await make(HandLandmarker,hOpt,'CPU')}
+  try{faceDet=await make(FaceDetector,fOpt,'GPU')}catch{faceDet=await make(FaceDetector,fOpt,'CPU')}
+  idleStatus();report('vision:ready');
+ }catch(e){console.error(e);report('vision:fail');setStatus('인식 엔진을 못 불러왔어요 (인터넷 연결 확인) · 음성은 사용 가능')}
+}
+function track(){
+ if(!handLM||video.readyState<2)return;
+ const now=performance.now(),vw=video.videoWidth,vh=video.videoHeight;
+ // 카메라 좌표 -> 화면 좌표 (거울처럼 좌우 반전, 가장자리까지 손이 닿도록 살짝 확대)
+ const map=(p)=>toDesign(((1-p.x)-.1)/.8*W,(p.y-.08)/.78*H);
+ const res=handLM.detectForVideo(video,now);
+ const next=(res.landmarks||[]).map(lm=>{
+  const pts=lm.map(map);
+  const px=(i)=>[lm[i].x*vw,lm[i].y*vh],d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const palm=d(px(0),px(9))||1,cen=[0,5,9,13,17].map(px).reduce((a,b)=>[a[0]+b[0]/5,a[1]+b[1]/5],[0,0]);
+  const curl=[8,12,16,20].reduce((s,i)=>s+d(px(i),cen),0)/4/palm, pinch=d(px(4),px(8))/palm;
+  const P=[0,5,9,13,17].map(i=>pts[i]).reduce((a,b)=>[a[0]+b[0]/5,a[1]+b[1]/5],[0,0]);
+  const size=Math.hypot(pts[0][0]-pts[9][0],pts[0][1]-pts[9][1]);
+  return {pts,x:P[0],y:P[1],curl,pinch,size,closed:false,grab:false,ox:0,oy:0};
+ });
+ // 이전 프레임의 손과 짝지어서 '잡고 있는 중' 상태 이어가기
+ for(const h of next){let best=null,bd=300;for(const o of hands){const dd=Math.hypot(o.x-h.x,o.y-h.y);if(dd<bd){bd=dd;best=o}}
+  const was=best?best.closed:false;h.closed=was?(h.curl<1.0||h.pinch<.45):(h.curl<.8||h.pinch<.3);
+  if(best){h.grab=best.grab&&h.closed;h.ox=best.ox;h.oy=best.oy;h.x=best.x+(h.x-best.x)*.6;h.y=best.y+(h.y-best.y)*.6}
+  const near=Math.hypot(h.x-core.x,h.y-core.y)<CORE_R*core.s*1.15+40;
+  if(h.closed&&!was&&near&&(core.mode==='home'||core.mode==='held')){h.grab=true;h.ox=core.x-h.x;h.oy=core.y-h.y;tone(660,.12,'sine',.1,990)}
+  if(best)best.matched=true;
+ }
+ const lostHeld=hands.some(o=>o.grab&&!o.matched);
+ hands=next;
+ // 얼굴 (3프레임에 한 번)
+ if(faceDet&&++frameN%3===0){const f=faceDet.detectForVideo(video,now).detections?.[0];
+  if(f){const b=f.boundingBox;face={x:1-(b.originX+b.width/2)/vw,y:(b.originY+b.height/2)/vh,w:b.width/vw,h:b.height/vh};lastFace=now;
+   if(!greeted){greeted=true;speak(...greet())}}
+  else if(now-lastFace>1500)face=null}
+ return lostHeld;
+}
+function greet(){const h=new Date().getHours();
+ return [(h<6?'늦은 밤이네요':h<12?'좋은 아침입니다':h<18?'좋은 오후입니다':'좋은 저녁입니다')+', 주인님. 자비스 온라인입니다.',
+         (h<6?'Working late, sir?':h<12?'Good morning, sir.':h<18?'Good afternoon, sir.':'Good evening, sir.')+' JARVIS online.']}
+
+// ---------- 코어 물리 ----------
+let twoStart=0,lastTwoDist=1e9;
+function physics(lostHeld){
+ const held=hands.filter(h=>h.grab);
+ if(core.mode==='boom'){if(performance.now()-boomAt>2600)reform();return}
+ if(core.mode==='reform'){const k=Math.min(1,(performance.now()-core.t)/1500);core.alpha=k;core.s=k<1?.05+.95*(1-Math.pow(1-k,3))+Math.sin(k*9)*.06*(1-k):1;if(k>=1){core.mode='home';core.s=1}return}
+ if(held.length>=2){
+  const [a,b]=held,d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  if(core.mode!=='two'){core.mode='two';twoStart=d;tone(220,.4,'sawtooth',.05,440)}
+  core.x+=(mx-core.x)*.4;core.y+=(my-core.y)*.4;
+  const ts=Math.max(.18,Math.min(1.5,d/(2*CORE_R)*1.1));core.s+=(ts-core.s)*.35;lastTwoDist=d;
+  const touch=Math.max(120,(a.size+b.size)*.9);
+  if(d<touch||d<twoStart*.28)explode();
+  return;
+ }
+ if(core.mode==='two'&&(lostHeld||held.length<2)&&lastTwoDist<260){explode();return} // 손을 맞대면 카메라가 한 손을 놓치기도 해서
+ if(held.length===1){
+  const h=held[0];core.mode='held';h.ox*=.9;h.oy*=.9;
+  core.x+=(h.x+h.ox-core.x)*.45;core.y+=(h.y+h.oy-core.y)*.45;
+  const ts=Math.max(.6,Math.min(1.3,h.size/110));core.s+=(ts-core.s)*.2;return;
+ }
+ // 놓으면 용수철처럼 제자리로
+ core.mode='home';
+ core.vx=(core.vx+(HX-core.x)*.06)*.82;core.vy=(core.vy+(HY-core.y)*.06)*.82;core.vs=(core.vs+(1-core.s)*.08)*.8;
+ core.x+=core.vx;core.y+=core.vy;core.s+=core.vs;
+}
+
+// ---------- 마이크 음량 (가운데 파동이 내 목소리에 반응) ----------
+let analyser=null,level=0,speaking=false;
+function startMic(stream){try{const a=audio(),src=a.createMediaStreamSource(stream);analyser=a.createAnalyser();analyser.fftSize=512;src.connect(analyser)}catch{}}
+const abuf=new Uint8Array(512);
+function micLevel(t){let v=0;if(analyser){analyser.getByteTimeDomainData(abuf);let s=0;for(const x of abuf)s+=(x-128)**2;v=Math.min(1,Math.sqrt(s/abuf.length)/30)}
+ if(speaking)v=Math.max(v,.35+.3*Math.abs(Math.sin(t*13))*Math.random());level+=(v-level)*.25;return level}
+
+// ---------- 매 프레임 그리기 ----------
+let start=performance.now();
+function draw(now){
+ const t=(now-start)/1000,a=t*tau/16,lv=micLevel(t);
+ if(face){parX+=((.5-face.x)*36-parX)*.08;parY+=((.5-face.y)*22-parY)*.08}else{parX*=.95;parY*=.95}
+ shake*=.9;const sx=(Math.random()-.5)*shake,sy=(Math.random()-.5)*shake;
+ c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.fillStyle='#010814';c.fillRect(0,0,cv.width,cv.height);
+ c.setTransform(S*dpr,0,0,S*dpr,(OX+sx)*dpr+parX*S*dpr,(OY+sy)*dpr+parY*S*dpr);
+ if(bg.complete)c.drawImage(bg,0,0,DW,DH);
+ // 코어가 자리를 떠나면 빈 자리를 어둡게
+ const away=Math.hypot(core.x-HX,core.y-HY),gone=core.mode==='boom'||core.mode==='reform'?1:Math.min(1,Math.max(away/40,Math.abs(1-core.s)*4));
+ if(gone>0.01){c.globalAlpha=gone;const g=c.createRadialGradient(HX,HY,CORE_R-30,HX,HY,CORE_R+22);g.addColorStop(0,'#020a16');g.addColorStop(1,'#020a1600');c.fillStyle=g;c.beginPath();c.arc(HX,HY,CORE_R+22,0,tau);c.fill();
+  c.setLineDash([4,10]);arc(HX,HY,CORE_R-6,a,tau,cyan,1,.35*gone);c.setLineDash([])}
+ if(coreImg&&gone>0.01&&core.mode!=='boom'){const k=300*core.s;c.globalAlpha=core.alpha;c.drawImage(coreImg,core.x-k,core.y-k,2*k,2*k)}
+ c.globalCompositeOperation='lighter';
+ // 계기판 링 (제자리)
+ if(core.mode!=='boom')dot(core.x,core.y,338*core.s,(.045+.07*(.5+.5*Math.sin(3*a)))*core.alpha+(core.mode==='two'?.15:0));
+ for(let k=0;k<3;k++){const u=a+tau*k/3;for(let j=0;j<16;j++)arc(HX,HY,301,u+.027*j,.017,j%4?cyan:ice,j%4?1:2,.63);arc(HX,HY,306,u+.006,.42,cyan,1,.55);arc(HX,HY,413,-a+.52+tau*k/3,.32,ice,1.4,.68)}
+ runner(289,2*a,.59);runner(289,2*a+Math.PI,.46);runner(390,a+.76,.45,true);runner(463,2*a+2,.28);runner(344,3*a,.24);
+ // 가로 파동 (목소리 크기에 반응)
+ for(let k=0;k<7;k++){c.beginPath();
+  for(let x=0;x<=DW;x+=4){const z=x-HX,env=Math.exp(-z*z/62000),side=Math.exp(-(((Math.abs(z)-555)/150)**2));
+   const amp=(2+(53*env+22*side+7)*(.65+.35*Math.cos(4*a+.007*x)))*(1+lv*2.2);
+   const q=Math.sin(.025*z-6*a*(1+lv)+k*.29)+.31*Math.cos(.043*z+4*a+k*.46);
+   const y=420+amp*q*Math.min(1,Math.min(x,DW-x)/180);if(!x)c.moveTo(x,y);else c.lineTo(x,y)}
+  c.globalAlpha=k===3?.84:.32;c.lineWidth=k===3?1.5:.9;c.strokeStyle=k===3?ice:cyan;c.stroke();if(k===3){c.globalAlpha=.15+lv*.3;c.lineWidth=4;c.stroke()}}
+ // 코어 표면의 이온 불빛 (코어를 따라 다님)
+ if(core.mode!=='boom')for(let k=0;k<115;k++){const v=k*2.39996,lat=(k+.5)/115*2-1,lon=v+a*(1+k%3)*(core.mode==='two'?3:1),rad=Math.sqrt(1-lat*lat),xx=Math.cos(lon)*rad,depth=Math.sin(lon)*rad;
+  dot(core.x+xx*266*core.s,core.y+(lat*257+depth*21)*core.s,(3+k%6)*Math.max(.5,core.s),(.55+.45*Math.sin(v+6*a))*(.62+.35*depth)*core.alpha)}
+ const dx=Math.cos(3*a)*135,dy=Math.sin(3*a)*36;dot(1503+dx*.94+dy*.342,178-dx*.342+dy*.94,16,1,true);
+ for(let j=0;j<2;j++){const xx=j?480:1525,yy=j?156:619,rx=j?37:92,ry=j?37:41,u=a*(j?-3:4),jx=xx+rx*Math.cos(u),jy=yy+ry*Math.sin(u);
+  c.globalAlpha=.64;c.lineWidth=1;c.strokeStyle=cyan;c.beginPath();c.moveTo(xx,yy);c.lineTo(jx,jy);c.stroke();dot(jx,jy,11)}
+ c.globalAlpha=.65;c.fillStyle=cyan;
+ for(let k=0;k<21;k++){const h=(14+Math.sin(k*.53-4*a)*7+Math.cos(k*.97+9*a)*5)*(1+.35*Math.sin(a*7))*(1+lv*2.5);c.fillRect(1437+10*k,345-h,3,h)}
+ for(let k=0;k<6;k++){const u=k*tau/6,r=.5+.5*Math.sin(a*5+k*2.3);dot(HX+376*Math.cos(u),HY+376*Math.sin(u),7+8*r,.4+.55*r,true)}
+ drawFace();drawHands(t);drawParticles();
+ if(flash>0){c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';c.globalAlpha=flash*.8;c.fillStyle='#bff8ff';c.fillRect(0,0,cv.width,cv.height);flash*=.86;if(flash<.01)flash=0}
+ c.globalCompositeOperation='source-over';c.globalAlpha=1;
+}
+function bolt(x1,y1,x2,y2,col,w,a){c.globalAlpha=a;c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);const n=10;
+ for(let i=1;i<n;i++){const k=i/n,j=(Math.random()-.5)*28;c.lineTo(x1+(x2-x1)*k+j,y1+(y2-y1)*k+j)}c.lineTo(x2,y2);c.stroke()}
+function drawHands(t){
+ for(const h of hands){const p=h.pts,hot=h.grab;
+  c.lineCap='round';
+  for(const [i,j] of BONES){c.globalAlpha=.75;c.strokeStyle=hot?gold:cyan;c.lineWidth=2.2;c.beginPath();c.moveTo(p[i][0],p[i][1]);c.lineTo(p[j][0],p[j][1]);c.stroke()}
+  for(let i=0;i<21;i++)dot(p[i][0],p[i][1],[4,8,12,16,20].includes(i)?13:6,.9,hot);
+  const r=h.size*.9;arc(h.x,h.y,r,t*3,tau*.7,hot?gold:ice,1.5,.7);arc(h.x,h.y,r*1.25,-t*2,tau*.3,cyan,1,.5);
+  const near=Math.hypot(h.x-core.x,h.y-core.y)<CORE_R*core.s*1.15+40;
+  if(hot)for(let i=0;i<3;i++)bolt(h.x,h.y,core.x+(Math.random()-.5)*60*core.s,core.y+(Math.random()-.5)*60*core.s,i?cyan:'#fff',i?1:1.8,.6);
+  else if(near&&core.mode==='home'){arc(core.x,core.y,CORE_R*core.s+14,t*2,tau,ice,2,.25+.2*Math.sin(t*8))}
+ }
+ const held=hands.filter(h=>h.grab);
+ if(held.length>=2){const [a,b]=held;for(let i=0;i<4;i++)bolt(a.x,a.y,b.x,b.y,i?ice:'#fff',i?1:2.5,.75)}
+}
+function drawFace(){
+ if(!face)return;const [x,y]=toDesign(((face.x)-.1)/.8*W,(face.y-.08)/.78*H),w=face.w*W/S*1.1,h=face.h*H/S*1.1,L=26;
+ c.globalAlpha=.5;c.strokeStyle=ice;c.lineWidth=1.5;c.beginPath();
+ for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const cx=x+sx*w/2,cy=y+sy*h/2;c.moveTo(cx,cy-sy*L);c.lineTo(cx,cy);c.lineTo(cx-sx*L,cy)}c.stroke();
+ c.globalAlpha=.6;c.fillStyle=ice;c.font='12px Segoe UI';c.fillText('USER · IDENTIFIED',x-w/2,y-h/2-10);
+}
+function drawParticles(){
+ const now=performance.now();
+ for(const w of waves){w.r+=w.v;w.v*=.97;w.a*=.95;arc(w.x,w.y,w.r,0,tau,ice,w.w,w.a);arc(w.x,w.y,w.r*.8,0,tau,cyan,w.w*.5,w.a*.6)}
+ waves=waves.filter(w=>w.a>.02);
+ for(const p of parts){
+  if(p.home){const k=Math.max(0,Math.min(1,((now-core.t)/1000-p.delay)/1));p.x+=(p.tx-p.x)*k*.18;p.y+=(p.ty-p.y)*k*.18;if(k>=1)p.life-=.06;dot(p.x,p.y,p.r*3,p.life*.8,false);continue}
+  p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy*=.965;p.vy+=.03;p.life-=p.decay;
+  if(p.line){c.globalAlpha=Math.max(0,p.life);c.strokeStyle=p.col;c.lineWidth=p.r*.7;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*3,p.y-p.vy*3);c.stroke()}
+  else dot(p.x,p.y,p.r*3,p.life,p.col===gold);
+ }
+ parts=parts.filter(p=>p.life>0);
+}
+// ---------- 바탕화면이 가려지면 쉬기 (런처가 알려 줌). 음성은 계속 들음 ----------
+let paused=false,looping=true;
+function loop(now){if(paused){looping=false;return}const lost=track();physics(lost);draw(now);requestAnimationFrame(loop)}
+function setPaused(p){
+ if(p===paused)return;paused=p;report('pause:'+p);
+ if(p){camWanted=false;stopCamera()}
+ else{camWanted=true;startCamera();if(!looping){looping=true;requestAnimationFrame(loop)}}
+}
+const events=new EventSource('/events');
+events.onmessage=e=>{const m=JSON.parse(e.data);if('pause' in m)setPaused(m.pause);if(m.exit)window.close()};
+addEventListener('contextmenu',e=>e.preventDefault());
+
+// ---------- 음성: "자비스?" ----------
+const WAKE=/(자\s*비\s*스|쟈\s*비\s*스|재\s*비\s*스|자\s*비\s*즈|자\s*빗\s*스|jarvis|javis)/i;
+// 목소리: 'en' = 영화처럼 차분한 영국 영어 남자 목소리 + 한국어 자막 (기본) / 'ko' = 한국어 남자 목소리
+// "자비스, 한국어로 말해줘" / "자비스, 영어로 말해줘" 로 바꿀 수 있고, 바꾼 건 기억해 둠
+let mode=localStorage.getItem('jarvis-voice')||'en',enVoice=null,koVoice=null,awaitUntil=0,muteUntil=0,busy=false;
+function pickVoice(){const vs=speechSynthesis.getVoices(),gb=vs.filter(v=>/^en-GB/i.test(v.lang)),ko=vs.filter(v=>/^ko/i.test(v.lang));
+ enVoice=gb.find(v=>/Ryan/i.test(v.name))||gb.find(v=>/Thomas/i.test(v.name))||gb.find(v=>/George/i.test(v.name))||gb[0]||null;
+ koVoice=ko.find(v=>/InJoon|인준/i.test(v.name))||ko.find(v=>/Hyunsu|현수/i.test(v.name))||ko[0]||null;
+ if(vs.length)report('voice: '+(enVoice?enVoice.name:'-')+' / '+(koVoice?koVoice.name:'-'))}
+speechSynthesis.onvoiceschanged=pickVoice;pickVoice();
+function speak(ko,en){return new Promise(res=>{
+ const useEn=mode==='en'&&!!enVoice&&!!en,text=useEn?en:ko;
+ setReply(ko,useEn?en:'');if(!text){res();return}speaking=true;
+ const u=new SpeechSynthesisUtterance(text);
+ if(useEn){u.voice=enVoice;u.lang=enVoice.lang;u.rate=.98}else{u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1}
+ const end=()=>{if(!speaking)return;speaking=false;muteUntil=performance.now()+700;res()};
+ u.onend=end;u.onerror=end;setTimeout(end,3000+text.length*(useEn?90:200));
+ speechSynthesis.cancel();speechSynthesis.speak(u)})}
+function setStatus(s,hot=false){$status.innerHTML='<span class="dot"></span>'+s;$status.className=hot?'hot':''}
+function idleStatus(){setStatus('"자비스?" 라고 불러보세요')}
+function setReply(ko,en){$reply.textContent=ko||'';$replyEn.textContent=en||''}
+async function command(text){
+ busy=true;setStatus('처리 중…',true);$you.textContent='“'+text+'”';
+ let r;
+ try{r=await (await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis-Token':TOKEN},body:JSON.stringify({text})})).json()}
+ catch{r={say:'서버와 연결이 끊어졌습니다.',en:'I seem to have lost the connection to the server, sir.',action:'none'}}
+ if(r.action==='voice_en'||r.action==='voice_ko'){mode=r.action==='voice_en'?'en':'ko';localStorage.setItem('jarvis-voice',mode)}
+ await speak(r.say,r.en);busy=false;idleStatus();
+ if(r.action==='exit')quit();
+}
+function heard(text){
+ if(performance.now()<muteUntil||speaking||busy)return;
+ text=text.trim();const m=text.match(WAKE);
+ if(m){const rest=text.slice(m.index+m[0].length).replace(/^[\s,.?!~야아]+/,'').trim();
+  tone(880,.12,'sine',.12);setTimeout(()=>tone(1320,.15,'sine',.1),110);
+  if(rest.length>1)command(rest);
+  else{awaitUntil=performance.now()+8000;setStatus('듣고 있어요…',true);speak('네, 주인님?','Yes, sir?')}
+ }else if(performance.now()<awaitUntil){awaitUntil=0;command(text)}
+}
+function startSpeech(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){setStatus('이 브라우저는 음성 인식을 지원하지 않아요');return}
+ const rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;
+ rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],tx=r[0].transcript;
+  if(r.isFinal)heard(tx);else if(!busy&&!speaking&&(WAKE.test(tx)||performance.now()<awaitUntil))$you.textContent=tx}};
+ let started=false;
+ rec.onstart=()=>{if(!started){started=true;report('speech:started')}};
+ rec.onerror=e=>{if(e.error!=='no-speech'&&e.error!=='aborted')report('speech:error '+e.error);
+  if(e.error==='not-allowed')setStatus('마이크 권한이 없어요');else if(e.error==='network')setStatus('음성 인식은 인터넷 연결이 필요해요')};
+ rec.onend=()=>setTimeout(()=>{try{rec.start()}catch{}},300);
+ try{rec.start()}catch{}
+}
+
+// ---------- 종료 (자비스가 말을 끝낸 뒤 스스로 닫힘 → 런처가 원래 바탕화면·아이콘을 되살림) ----------
+async function quit(){try{await fetch('/exit',{method:'POST',headers:{'X-Jarvis-Token':TOKEN}})}catch{}window.close()}
+addEventListener('keydown',e=>{if(e.key==='Escape')quit();if(e.key==='c'||e.key==='C')video.style.display=video.style.display==='none'?'':'none';if(e.key==='b'||e.key==='B')explode();audio().resume()});
+if(location.hash==='#boom')setTimeout(()=>{core.x=700;core.y=450;explode()},1500);
+addEventListener('pointerdown',()=>audio().resume());
+
+requestAnimationFrame(loop);startVision().then(startSpeech);
+</script></html>

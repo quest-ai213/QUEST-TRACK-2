@@ -13,6 +13,13 @@ const LAUNCHER = process.env.JARVIS_LAUNCHER_TOKEN || '';        // 런처만 �
 const BG = path.join(__dirname, '..', 'AI-홀로그램-배경화면.png');
 const PAGE = path.join(__dirname, 'jarvis.html');
 const PROFILE = path.join(__dirname, '.edge-profile');
+const LOG = path.join(__dirname, 'jarvis.log');   // 화면 상태 기록 (음성 인식이 켜졌는지·오류 등. 말한 내용은 없음). .gitignore 에 있어서 저장소에는 안 올라감
+function logLine(s) {
+  try {
+    if (fs.existsSync(LOG) && fs.statSync(LOG).size > 300000) fs.writeFileSync(LOG, fs.readFileSync(LOG, 'utf8').slice(-150000));   // 너무 커지면 뒤쪽 절반만 남김
+    fs.appendFileSync(LOG, new Date().toLocaleString('sv-SE') + ' ' + s + '\n');
+  } catch {}
+}
 const parentPid = Number(process.argv[2]) || 0;                  // 런처가 꺼지면 서버도 같이 꺼짐
 
 let browser = null;          // 배경화면을 그리는 엔진 (엣지 엔진을 창 없이 씀)
@@ -47,6 +54,7 @@ function launch(bottom) {
   ], { stdio: 'ignore' });
   const me = browser;
   me.on('exit', () => { if (browser === me) browser = null; });
+  me.on('error', e => { logLine('[서버 오류] 엔진 실행 실패 ' + e.code); if (browser === me) browser = null; });   // 이 처리가 없으면 서버가 통째로 꺼짐
   return me.pid;
 }
 function kill() { if (browser) execFile('taskkill', ['/PID', String(browser.pid), '/T', '/F'], () => {}); }
@@ -97,13 +105,15 @@ function quick(text) {
     return { say: '10초 후에 전원을 끕니다. 멈추려면 "자비스 취소"라고 말씀하세요.', en: 'Powering down in ten seconds, sir. Say Jarvis, cancel, to abort.', action: 'shutdown' };
   if (/(화면|컴퓨터|피시).*(잠가|잠금|잠궈)/.test(t)) return { say: '화면을 잠급니다.', en: 'Locking the workstation, sir.', action: 'lock' };
   if (/(스파이더맨|스파이디|스파이더)/.test(t))
-    return { say: '헤이 스파이디!', en: 'Hey Spidey!', action: 'suit_spider' };
+    return { say: '헤이 스파이디! 캐런이에요.', en: 'Hey Spidey! Karen here.', action: 'suit_spider' };
   if (/(닥터\s*둠|둠\s*모드|doom)/.test(t))
     return { say: '둠이 왔다. 세 개의 지구가 충돌하고 있다.', en: 'Doom has arrived. Three Earths are colliding.', action: 'suit_doom' };
   if (/(아이언맨|자비스모드|토니)/.test(t))
     return { say: '아이언맨 모드입니다. 다시 오신 걸 환영합니다, 주인님.', en: 'Welcome back, sir. Iron Man protocol engaged.', action: 'suit_iron' };
-  if (/(핑거스냅|손가락튕|스냅|타노스|건틀렛)/.test(t))
+  if (/(핑거스냅|손가락튕|스냅)/.test(t))
     return { say: '건틀렛 에너지 감지. 절반이 사라집니다.', en: 'Gauntlet energy detected, sir. Half of everything is fading.', action: 'snap' };
+  if (/(타노스|건틀렛|thanos)/.test(t))
+    return { say: '나는 필연적인 존재다.', en: 'I am inevitable.', action: 'suit_thanos' };
   if (/(영어로|영국)/.test(t) && /(말|대답|얘기|해)/.test(t))
     return { say: '이제 영화처럼 영어로 말씀드리고, 화면에는 한국어 자막을 띄워 드릴게요.', en: 'Very well, sir. English it is.', action: 'voice_en' };
   if (/(한국어로|한국말로|우리말로)/.test(t)) return { say: '네, 이제 한국어로 말씀드릴게요.', en: '', action: 'voice_ko' };
@@ -129,19 +139,26 @@ action 목록:
 - none : 대화만
 - shutdown : 컴퓨터 끄기 / restart : 재시작 / cancel : 끄기·재시작 취소 / lock : 화면 잠금
 - exit : 자비스 배경화면 종료
-- suit_iron : 아이언맨 모드 / suit_spider : 스파이더맨 모드 (이때 en 은 "Hey Spidey!") / suit_doom : 닥터 둠 모드 / snap : 타노스 핑거 스냅 연출
+- suit_iron : 아이언맨 모드 / suit_spider : 스파이더맨 모드 (이때 en 은 "Hey Spidey!") / suit_doom : 닥터 둠 모드 / suit_thanos : 타노스 모드 / snap : 타노스 핑거 스냅 연출
 - open_app : target 은 notepad, calc, explorer, settings 중 하나
 - open_url : target 은 https 주소 (예: 유튜브 검색은 https://www.youtube.com/results?search_query=검색어)
 목록에 없는 일(파일 삭제, 프로그램 설치 등)은 할 수 없다고 정중히 말하고 action 은 none.
 한국어 자막에서는 사용자를 가끔 "주인님"이라고 부른다.`;
 
-function askClaude(text) {
+// 스파이더맨 모드에서는 캐런(스파이더맨 슈트의 AI)이 대답
+const SYSTEM_KAREN = SYSTEM
+  .replace('너는 영화 속 AI 집사처럼 차분하고 품위 있으며 살짝 위트 있는 음성 비서 "자비스"다.', '너는 스파이더맨 슈트에 들어 있는 다정하고 밝은 AI "캐런"이다. 사용자를 친구처럼 응원한다.')
+  .replace('영국식 영어 음성으로', '미국식 영어 여자 음성으로')
+  .replace('영국 집사 말투의 자연스러운 영어 1~2문장, 사용자를 sir 라고 부름', '밝고 다정한 미국식 영어 1~2문장, 사용자를 Spidey 라고 부름')
+  .replace('사용자를 가끔 "주인님"이라고 부른다.', '사용자를 가끔 "스파이디"라고 부른다.');
+
+function askClaude(text, karen = false) {
   return new Promise(resolve => {
     const convo = history.slice(-6).map(h => `${h.who}: ${h.text}`).join('\n');
     const prompt = (convo ? `최근 대화:\n${convo}\n\n` : '') + `사용자: ${text}`;
     let out = '', done = false;
     const child = spawn('claude', ['-p', '--model', 'haiku', '--tools', '', '--strict-mcp-config',
-      '--no-session-persistence', '--system-prompt', SYSTEM], { cwd: __dirname, windowsHide: true });
+      '--no-session-persistence', '--system-prompt', karen ? SYSTEM_KAREN : SYSTEM], { cwd: __dirname, windowsHide: true });
     const finish = r => { if (!done) { done = true; resolve(r); } };
     const timer = setTimeout(() => { child.kill(); finish({ say: '죄송합니다. 응답이 너무 늦어지고 있습니다.', en: 'My apologies, sir. That is taking longer than expected.', action: 'none' }); }, 30000);
     child.stdout.on('data', d => out += d);
@@ -152,6 +169,7 @@ function askClaude(text) {
       try { finish(JSON.parse(m[0])); }
       catch { finish({ say: out.trim().slice(0, 200) || '잘 못 알아들었습니다.', en: '', action: 'none' }); }
     });
+    child.stdin.on('error', () => {});   // claude 가 입력을 다 읽기 전에 끝나도 서버가 꺼지지 않게 (예전엔 'write EOF' 오류로 서버가 꺼질 수 있었음)
     child.stdin.end(prompt);
   });
 }
@@ -162,10 +180,18 @@ const json = (res, obj) => send(res, 200, 'application/json', JSON.stringify(obj
 function readJson(req) {
   return new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b)); } catch { r({}); } }); });
 }
-const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'suit_doom', 'snap']);
+const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'suit_doom', 'suit_thanos', 'snap']);
 
-const server = http.createServer(async (req, res) => {
-  const { pathname: url, searchParams: q } = new URL(req.url, 'http://x');
+// 요청 하나에서 오류가 나도 서버 전체가 꺼지지 않게 (예전에는 주소가 '//' 인 요청 하나에 서버가 꺼졌음)
+const server = http.createServer((req, res) => {
+  handle(req, res).catch(e => {
+    logLine('[서버 오류] ' + String(e && e.message || e).slice(0, 200));
+    try { if (!res.headersSent) send(res, 500, 'text/plain', 'error'); else res.end(); } catch {}
+  });
+});
+async function handle(req, res) {
+  let url, q;
+  try { ({ pathname: url, searchParams: q } = new URL(req.url, 'http://x')); } catch { return send(res, 400, 'text/plain', 'bad url'); }
   if (req.method === 'GET' && url === '/') return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(PAGE, 'utf8').replace('__TOKEN__', TOKEN));
   if (req.method === 'GET' && url === '/bg.png') return send(res, 200, 'image/png', fs.readFileSync(BG));
   const hero = req.method === 'GET' && url.match(/^\/heroes\/([a-z-]+\.jpg)$/);   // 핑거 스냅 배우 사진 (heroes 폴더 안의 것만)
@@ -174,7 +200,7 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url === '/events') {           // 화면에 '잠깐 쉬어' / '닫아' 를 바로 알려 주는 통로
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify({ pause: paused })}\n\n`);
-    clients.add(res); req.on('close', () => clients.delete(res));
+    clients.add(res); req.on('close', () => clients.delete(res)); res.on('error', () => clients.delete(res));
     return;
   }
 
@@ -184,28 +210,31 @@ const server = http.createServer(async (req, res) => {
     if (url === '/launch') { await waitFree(); const pid = browser && browser.closing ? 0 : launch(Math.max(0, Math.min(400, Number(q.get('bottom')) || 0))); return json(res, { ok: !!pid, pid }); }
     if (url === '/pause') { paused = q.get('on') === '1'; broadcast({ pause: paused }); return json(res, { paused }); }
     if (url === '/close') { closeSoon(); return json(res, { ok: true }); }
-    if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'doom', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
+    if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'doom', 'thanos', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
   }
 
   // 화면(페이지)만 부를 수 있는 것
   if (req.method === 'POST' && req.headers['x-jarvis-token'] !== TOKEN) return send(res, 403, 'text/plain', 'no');
-  if (req.method === 'POST' && url === '/log') { const { text = '' } = await readJson(req); console.log('[화면]', String(text).slice(0, 200)); return json(res, { ok: true }); }
+  if (req.method === 'POST' && url === '/log') { const { text = '' } = await readJson(req); const t = String(text).slice(0, 200); console.log('[화면]', t); logLine('[화면] ' + t); return json(res, { ok: true }); }
   if (req.method === 'POST' && url === '/exit') { closeSoon(false); return json(res, { ok: true }); }
   if (req.method === 'POST' && url === '/ask') {
-    const { text = '' } = await readJson(req);
-    const said = String(text).slice(0, 300);
-    const r = quick(said) || await askClaude(said);
+    const { text = '', mode = '' } = await readJson(req);
+    const said = String(text).slice(0, 300), karen = mode === 'spider';   // 스파이더맨 모드면 캐런이 대답
+    const r = quick(said) || await askClaude(said, karen);
     if (!ALLOWED.has(r.action)) r.action = 'none';
     r.say = String(r.say || '').slice(0, 300);
     r.en = String(r.en || '').slice(0, 300);
-    history.push({ who: '사용자', text: said }, { who: '자비스', text: r.say });
+    if (karen) { r.say = r.say.replace(/주인님/g, '스파이디').replace(/자비스/g, '캐런'); r.en = r.en.replace(/\bsir\b/gi, 'Spidey').replace(/jarvis/gi, 'Karen'); }
+    history.push({ who: '사용자', text: said }, { who: karen ? '캐런' : '자비스', text: r.say });
     while (history.length > 12) history.shift();
     run(r.action, r.target);
     console.log(`[${new Date().toLocaleTimeString()}] "${said}" -> ${r.action} / ${r.en} / ${r.say}`);
     return json(res, r);
   }
   send(res, 404, 'text/plain', 'not found');
-});
+}
+process.on('unhandledRejection', e => logLine('[서버 오류] ' + String(e && e.message || e).slice(0, 200)));   // 혹시 놓친 오류도 기록만 하고 계속
+process.on('uncaughtException', e => logLine('[서버 오류] ' + String(e && e.stack || e).replace(/\s*\n\s*/g, ' | ').replace(/[A-Z]:\\[^:()]*\\/gi, '').slice(0, 300)));   // 서버가 꺼지면 배경화면도 같이 꺼지므로, 기록만 하고 계속 (한 줄로, 폴더 경로는 빼고)
 
 server.on('error', e => { console.log('이미 서버가 켜져 있어요:', e.code); process.exit(0); });
 server.listen(PORT, '127.0.0.1', () => console.log(`자비스 서버 http://127.0.0.1:${PORT}`));

@@ -3,7 +3,7 @@
 #          → 자비스가 진짜 바탕화면(아이콘 층 바로 밑)으로 깔리고, 바탕화면 아이콘은 모두 숨겨짐
 #  - 자비스가 켜져 있을 때 모서리를 다시 당기면 → 원래 바탕화면과 아이콘으로 돌아옴
 #  - 당기다 놓으면 벽지가 멈추지 않고 화면 끝까지 부드럽게 넘어가면서 바뀜
-#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 아이언맨·스파이더맨·닥터 둠 모드, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
+#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 아이언맨·스파이더맨·닥터 둠·타노스 모드, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
 import ctypes, json, math, os, secrets, subprocess, sys, threading, time, urllib.request
 try: ctypes.windll.shcore.SetProcessDpiAwareness(1)   # 화면 배율 때문에 흐려지지 않게
 except Exception: pass
@@ -25,8 +25,11 @@ _mutex = ctypes.windll.kernel32.CreateMutexW(None, False, 'Local\\QuestJarvisPee
 if ctypes.windll.kernel32.GetLastError() == 183: sys.exit()
 
 desktop.restore_icons()   # 지난번에 비정상 종료돼서 아이콘이 숨겨진 채라면 되살리기
-server = subprocess.Popen(['node', 'server.js', str(MY_PID)], cwd=HERE, creationflags=NOWIN,
-                          env={**os.environ, 'JARVIS_LAUNCHER_TOKEN': TOKEN})
+def start_server():
+    return subprocess.Popen(['node', 'server.js', str(MY_PID)], cwd=HERE, creationflags=NOWIN,
+                            env={**os.environ, 'JARVIS_LAUNCHER_TOKEN': TOKEN})
+server = start_server()
+srv = dict(n=0, last=0.0, next=0.0)   # 서버를 다시 켠 횟수·시각 (서버가 꺼졌을 때)
 
 root = tk.Tk()
 root.overrideredirect(True)
@@ -75,6 +78,24 @@ def call(path, done=None):
         except Exception: res = None
         if done: root.after(0, lambda: done(res))
     threading.Thread(target=work, daemon=True).start()
+
+def note(s):   # jarvis.log 에 한 줄 기록 (서버 기록과 같은 파일)
+    try:
+        with open(os.path.join(HERE, 'jarvis.log'), 'a', encoding='utf-8') as f:
+            f.write(time.strftime('%Y-%m-%d %H:%M:%S ') + s + '\n')
+    except Exception: pass
+
+def keep_server():
+    """서버(node)가 어떤 이유로든 꺼져 있으면 다시 켬 → 예전엔 런처를 껐다 켜야 했음.
+    다시 켜도 바로 꺼지면 2초, 4초, 8초 … 최대 1분 간격으로만 다시 시도함."""
+    global server
+    now = time.time()
+    if server.poll() is None or now < srv['next']: return
+    srv['n'] = srv['n'] + 1 if now - srv['last'] < 300 else 1
+    srv['last'], srv['next'] = now, now + min(60, 2 ** srv['n'])
+    try:
+        server = start_server(); note(f'[런처] 서버가 꺼져 있어서 다시 켰어요 ({srv["n"]}번째)')
+    except Exception as e: note(f'[런처] 서버를 다시 켜지 못했어요: {e}')
 
 def kill_edge(pid):
     if pid: subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], creationflags=NOWIN, capture_output=True)
@@ -145,6 +166,7 @@ def edge_gone():
 # ---------- 0.3초마다: 모서리 숨김/보임, 자비스가 가려졌는지(→ 쉬기), 자비스가 닫혔는지 ----------
 def watch():
     try:
+        keep_server()
         covered, corner = desktop.scan(MY_PID)
         if st['mode'] in ('idle', 'running') and not st['drag'] and not st['trans']:
             set_hidden(corner)                           # 다른 창이 오른쪽 위를 덮으면 모서리 숨김
@@ -291,6 +313,7 @@ def popup(e):
         menu.add_command(label='아이언맨 모드', command=lambda: call('/suit?m=iron'))
         menu.add_command(label='스파이더맨 모드', command=lambda: call('/suit?m=spider'))
         menu.add_command(label='닥터 둠 모드', command=lambda: call('/suit?m=doom'))
+        menu.add_command(label='타노스 모드', command=lambda: call('/suit?m=thanos'))
         menu.add_command(label='핑거 스냅 (타노스)', command=lambda: call('/suit?m=snap'))
         menu.add_separator()
         menu.add_command(label='자비스 끄기 (원래 바탕화면으로)', command=lambda: begin_trans('close'))

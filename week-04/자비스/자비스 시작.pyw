@@ -2,7 +2,8 @@
 #  - 평소: 일반 바탕화면. 벽지 끝을 마우스 왼쪽 버튼으로 잡아 당기면
 #          → 자비스가 진짜 바탕화면(아이콘 층 바로 밑)으로 깔리고, 바탕화면 아이콘은 모두 숨겨짐
 #  - 자비스가 켜져 있을 때 모서리를 다시 당기면 → 원래 바탕화면과 아이콘으로 돌아옴
-#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
+#  - 당기다 놓으면 벽지가 멈추지 않고 화면 끝까지 부드럽게 넘어가면서 바뀜
+#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 아이언맨·스파이더맨 모드, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
 import ctypes, json, math, os, secrets, subprocess, sys, threading, time, urllib.request
 try: ctypes.windll.shcore.SetProcessDpiAwareness(1)   # 화면 배율 때문에 흐려지지 않게
 except Exception: pass
@@ -34,16 +35,36 @@ root.attributes('-transparentcolor', KEY)
 root.geometry(f'{W}x{W}+{root.winfo_screenwidth() - W}+0')
 cv = tk.Canvas(root, width=W, height=W, bg=KEY, highlightthickness=0, cursor='hand2')
 cv.pack()
+SW, SH = desktop.screen()
 full = tk.PhotoImage(file=BG)
+# 화면 전체 크기 홀로그램 (자비스 화면과 똑같은 크기·위치로 맞춤) → 벽지가 끝까지 넘어갈 때 밑에 보임
+_S = max(SW / 1672, SH / 941) * 1.04
+_z, _d = min(((z, d) for d in range(1, 13) for z in range(1, 25)), key=lambda p: abs(p[0] / p[1] - _S))
+# 한 번에 늘렸다 줄이면 뭉개지므로: 띠(strip)마다 먼저 _z 배로 늘린 뒤 _d 로 줄임 (메모리도 아낌)
+_big = tk.PhotoImage(width=1672 * _z // _d, height=941 * _z // _d)
+_strip = _d * 8
+for _y in range(0, 941, _strip):
+    _h = min(_strip, 941 - _y)
+    _zm = tk.PhotoImage(); _zm.tk.call(_zm, 'copy', full, '-from', 0, _y, 1672, _y + _h, '-zoom', _z, _z)
+    _sm = tk.PhotoImage(); _sm.tk.call(_sm, 'copy', _zm, '-subsample', _d, _d)
+    _big.tk.call(_big, 'copy', _sm, '-to', 0, _y * _z // _d)
+    del _zm, _sm
+holo = tk.PhotoImage(width=SW, height=SH)
+_ox, _oy = max(0, (_big.width() - SW) // 2), max(0, (_big.height() - SH) // 2)
+holo.tk.call(holo, 'copy', _big, '-from', _ox, _oy, _ox + SW, _oy + SH)
+del _big
 under = tk.PhotoImage()
-under.tk.call(under, 'copy', full, '-from', 1672 - W, 0, 1672, W)   # 벽지 밑에 보일 홀로그램 조각
+under.tk.call(under, 'copy', holo, '-from', SW - W, 0, SW, W)   # 평소 모서리 밑에 보일 홀로그램 조각
+CW = W               # 지금 캔버스 너비 (넘어가는 동안엔 화면 전체)
+END = SW + SH + 40   # 이만큼 벗기면 화면 전체가 넘어감
 root.update_idletasks()
 TOP = desktop.u.GetParent(root.winfo_id()) or root.winfo_id()
 desktop.no_focus(TOP)    # 모서리를 눌러도 포커스를 안 가져감 → 다른 창이 앞으로 튀어나오지 않음
 
 # mode: idle(일반 바탕화면) → launching → running(자비스 바탕화면) → closing → idle
 st = dict(mode='idle', s=46.0, v=0.0, drag=False, hover=False, hidden=False, pid=None, hwnd=None,
-          paused=None, deadline=0.0, tick=0, t0=time.time())
+          paused=None, deadline=0.0, tick=0, t0=time.time(),
+          trans=None, ts0=0.0, tt0=0.0, tdone=False, tready=0.0, fade=1.0)   # trans: 'open' | 'close' (벽지가 화면 끝까지 넘어가는 중)
 
 
 def call(path, done=None):
@@ -59,6 +80,7 @@ def kill_edge(pid):
     if pid: subprocess.run(['taskkill', '/PID', str(pid), '/T', '/F'], creationflags=NOWIN, capture_output=True)
 
 def show_peel():
+    if st['trans']: return
     _, corner = desktop.scan(MY_PID)
     st['hidden'] = not corner                # 상태를 반대로 두고 아래에서 확실히 바꿈
     set_hidden(corner)                       # 오른쪽 위가 비어 있으면 새로 나타남
@@ -74,6 +96,7 @@ def set_hidden(hide):
 
 def fail(msg):
     st.update(mode='idle', pid=None, hwnd=None)
+    end_trans()
     desktop.restore_icons(); show_peel()
     messagebox.showwarning('자비스', msg)
 
@@ -96,7 +119,7 @@ def try_attach():
     if h:
         if desktop.attach(h):
             desktop.set_icons(False)                      # 바탕화면 아이콘 모두 숨기기
-            st.update(mode='running', hwnd=h, paused=None)
+            st.update(mode='running', hwnd=h, paused=None, tready=time.time() + 1.2)   # 화면이 그려질 시간을 조금 줌
             show_peel()
         else:
             kill_edge(st['pid']); fail('바탕화면에 붙이지 못했어요.')
@@ -123,7 +146,7 @@ def edge_gone():
 def watch():
     try:
         covered, corner = desktop.scan(MY_PID)
-        if st['mode'] in ('idle', 'running') and not st['drag']:
+        if st['mode'] in ('idle', 'running') and not st['drag'] and not st['trans']:
             set_hidden(corner)                           # 다른 창이 오른쪽 위를 덮으면 모서리 숨김
         if st['mode'] in ('running', 'closing'):
             if not desktop.alive(st['hwnd']):
@@ -156,10 +179,17 @@ def bands(p0, p1, q0, q1, colors, n=14):
 
 def draw(s, t):
     cv.delete('all')
-    a, b, corner, tip = (W - s, 0), (W, s), (W, 0), (W - s, s)
-    jarvis_on = st['mode'] in ('running', 'closing')
-    # 1) 벗겨진 자리로 보이는 것: 평소엔 자비스 홀로그램, 자비스가 켜져 있으면 원래 바탕화면(파란색)
-    if not jarvis_on:
+    X, Y = CW, (SH if st['trans'] else W)
+    a, b, corner, tip = (X - s, 0), (X, s), (X, 0), (X - s, s)
+    jarvis_on = st['mode'] in ('running', 'closing') if not st['trans'] else st['trans'] == 'close'
+    # 1) 벗겨진 자리로 보이는 것: 평소엔 자비스 홀로그램, 자비스가 켜져 있으면 원래 바탕화면
+    if st['trans'] == 'open':        # 벗겨진 곳 = 홀로그램, 나머지 = 투명(지금 바탕화면 그대로)
+        cv.create_image(0, 0, image=holo, anchor='nw')
+        cv.create_polygon(0, 0, *a, *b, X, Y, 0, Y, fill=KEY, outline=KEY)
+    elif st['trans'] == 'close':     # 벗겨진 곳 = 투명(원래 바탕화면이 드러남), 나머지 = 홀로그램
+        cv.create_image(0, 0, image=holo, anchor='nw')
+        cv.create_polygon(*corner, *a, *b, fill=KEY, outline=KEY)
+    elif not jarvis_on:
         cv.create_image(0, 0, image=under, anchor='nw')
         cv.create_polygon(0, 0, *a, *b, W, W, 0, W, fill=KEY, outline=KEY)
     else:
@@ -180,11 +210,51 @@ def draw(s, t):
     bands(a, b, tip, tip, paper)
     cv.create_line(*a, *tip, *b, fill=edge, width=1)
 
+
+# ---------- 놓으면 벽지가 멈추지 않고 화면 끝까지 부드럽게 넘어감 ----------
+DUR = 1.15   # 끝까지 넘어가는 데 걸리는 시간(초)
+
+def begin_trans(kind):
+    global CW
+    if st['trans']: return
+    st.update(trans=kind, ts0=max(30.0, st['s']), tt0=time.time(), tdone=False, drag=False, hidden=False, fade=1.0)
+    CW = SW
+    root.geometry(f'{SW}x{SH}+0+0'); cv.config(width=SW, height=SH)
+    root.attributes('-topmost', True)
+    draw(st['ts0'], 0)
+    if kind == 'open': launch()
+    else: root.after(80, close_jarvis)                   # 홀로그램 그림이 먼저 덮은 뒤에 진짜 자비스를 닫음
+
+def end_trans():
+    global CW
+    if not st['trans']: return
+    st.update(trans=None, fade=1.0, s=0.0, v=0.0)
+    root.attributes('-alpha', 1.0)
+    CW = W
+    cv.config(width=W, height=W); root.geometry(f'{W}x{W}+{SW - W}+0')
+    st['hidden'] = False
+    show_peel()
+
+def trans_step():
+    k = min(1.0, (time.time() - st['tt0']) / DUR)
+    e = 1 - (1 - k) ** 3 if st['ts0'] > 120 else (k * k * (3 - 2 * k))   # 이미 당긴 힘을 이어받아 부드럽게 감속
+    st['s'] = st['ts0'] + (END - st['ts0']) * e
+    if k >= 1: st['tdone'] = True
+    if st['trans'] == 'open':
+        if st['tdone'] and st['mode'] == 'running' and time.time() > st['tready']:
+            st['fade'] -= .08                              # 진짜 자비스가 다 그려졌으면 그림을 서서히 걷어냄
+            root.attributes('-alpha', max(0.0, st['fade']))
+            if st['fade'] <= 0: end_trans(); return
+    elif st['tdone']:
+        end_trans(); return                               # 다 넘어가면 원래 바탕화면만 남음
+    draw(st['s'], time.time() - st['t0'])
+
 def frame():
     t = time.time() - st['t0']
+    if st['trans']:
+        trans_step(); root.after(16, frame); return
     if st['mode'] in ('launching', 'closing'):
-        st['s'] += (W * 2.2 - st['s']) * .14              # 벽지가 확 벗겨지면서 사라짐
-        if st['s'] > W * 2: set_hidden(True)
+        pass
     elif not st['drag']:
         base = 44 if st['mode'] == 'idle' else 40
         target = (base + 30 if st['hover'] else base) + math.sin(t * 2.2) * 4   # 살랑살랑 손짓
@@ -202,8 +272,8 @@ def release(e):
     if not st['drag']: return
     st['drag'] = False
     if st['s'] > LAUNCH:
-        if st['mode'] == 'idle': launch()
-        elif st['mode'] == 'running': close_jarvis()
+        if st['mode'] == 'idle': begin_trans('open')
+        elif st['mode'] == 'running': begin_trans('close')
 
 def quit_all():
     kill_edge(st['pid'])
@@ -216,8 +286,13 @@ menu = tk.Menu(root, tearoff=0)
 def popup(e):
     desktop.u.SetForegroundWindow(TOP)       # 메뉴가 바깥을 누르면 잘 닫히도록
     menu.delete(0, 'end')
-    if st['mode'] == 'idle': menu.add_command(label='자비스 시작', command=launch)
-    elif st['mode'] == 'running': menu.add_command(label='자비스 끄기 (원래 바탕화면으로)', command=close_jarvis)
+    if st['mode'] == 'idle': menu.add_command(label='자비스 시작', command=lambda: begin_trans('open'))
+    elif st['mode'] == 'running':
+        menu.add_command(label='아이언맨 모드', command=lambda: call('/suit?m=iron'))
+        menu.add_command(label='스파이더맨 모드', command=lambda: call('/suit?m=spider'))
+        menu.add_command(label='핑거 스냅 (타노스)', command=lambda: call('/suit?m=snap'))
+        menu.add_separator()
+        menu.add_command(label='자비스 끄기 (원래 바탕화면으로)', command=lambda: begin_trans('close'))
     menu.add_separator()
     menu.add_command(label='런처 끄기', command=quit_all)
     menu.tk_popup(e.x_root, e.y_root)
@@ -227,7 +302,7 @@ cv.bind('<Enter>', lambda e: st.update(hover=True)); cv.bind('<Leave>', lambda e
 cv.bind('<Button-3>', popup)
 
 frame(); watch()
-if '--start' in sys.argv: root.after(1500, launch)     # 시험용: 켜자마자 자비스 실행
+if '--start' in sys.argv: root.after(1500, lambda: begin_trans('open'))     # 시험용: 켜자마자 자비스 실행
 try:
     root.mainloop()
 finally:

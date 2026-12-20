@@ -96,6 +96,12 @@ function quick(text) {
   if (/(컴퓨터|전원|피시|pc|시스템).*(꺼|끄|종료|오프)/.test(t))
     return { say: '10초 후에 전원을 끕니다. 멈추려면 "자비스 취소"라고 말씀하세요.', en: 'Powering down in ten seconds, sir. Say Jarvis, cancel, to abort.', action: 'shutdown' };
   if (/(화면|컴퓨터|피시).*(잠가|잠금|잠궈)/.test(t)) return { say: '화면을 잠급니다.', en: 'Locking the workstation, sir.', action: 'lock' };
+  if (/(스파이더맨|스파이디|스파이더)/.test(t))
+    return { say: '헤이 스파이디!', en: 'Hey Spidey!', action: 'suit_spider' };
+  if (/(아이언맨|자비스모드|토니)/.test(t))
+    return { say: '아이언맨 모드입니다. 다시 오신 걸 환영합니다, 주인님.', en: 'Welcome back, sir. Iron Man protocol engaged.', action: 'suit_iron' };
+  if (/(핑거스냅|손가락튕|스냅|타노스|건틀렛)/.test(t))
+    return { say: '건틀렛 에너지 감지. 절반이 사라집니다.', en: 'Gauntlet energy detected, sir. Half of everything is fading.', action: 'snap' };
   if (/(영어로|영국)/.test(t) && /(말|대답|얘기|해)/.test(t))
     return { say: '이제 영화처럼 영어로 말씀드리고, 화면에는 한국어 자막을 띄워 드릴게요.', en: 'Very well, sir. English it is.', action: 'voice_en' };
   if (/(한국어로|한국말로|우리말로)/.test(t)) return { say: '네, 이제 한국어로 말씀드릴게요.', en: '', action: 'voice_ko' };
@@ -121,6 +127,7 @@ action 목록:
 - none : 대화만
 - shutdown : 컴퓨터 끄기 / restart : 재시작 / cancel : 끄기·재시작 취소 / lock : 화면 잠금
 - exit : 자비스 배경화면 종료
+- suit_iron : 아이언맨 모드 / suit_spider : 스파이더맨 모드 (이때 en 은 "Hey Spidey!") / snap : 타노스 핑거 스냅 연출
 - open_app : target 은 notepad, calc, explorer, settings 중 하나
 - open_url : target 은 https 주소 (예: 유튜브 검색은 https://www.youtube.com/results?search_query=검색어)
 목록에 없는 일(파일 삭제, 프로그램 설치 등)은 할 수 없다고 정중히 말하고 action 은 none.
@@ -153,7 +160,7 @@ const json = (res, obj) => send(res, 200, 'application/json', JSON.stringify(obj
 function readJson(req) {
   return new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b)); } catch { r({}); } }); });
 }
-const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko']);
+const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'snap']);
 
 const server = http.createServer(async (req, res) => {
   const { pathname: url, searchParams: q } = new URL(req.url, 'http://x');
@@ -168,11 +175,12 @@ const server = http.createServer(async (req, res) => {
   }
 
   // 런처만 부를 수 있는 것
-  if (['/launch', '/pause', '/close'].includes(url)) {
+  if (['/launch', '/pause', '/close', '/suit'].includes(url)) {
     if (!LAUNCHER || req.headers['x-launcher-token'] !== LAUNCHER) return send(res, 403, 'text/plain', 'no');
     if (url === '/launch') { await waitFree(); const pid = browser && browser.closing ? 0 : launch(Math.max(0, Math.min(400, Number(q.get('bottom')) || 0))); return json(res, { ok: !!pid, pid }); }
     if (url === '/pause') { paused = q.get('on') === '1'; broadcast({ pause: paused }); return json(res, { paused }); }
     if (url === '/close') { closeSoon(); return json(res, { ok: true }); }
+    if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
   }
 
   // 화면(페이지)만 부를 수 있는 것

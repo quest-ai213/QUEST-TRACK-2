@@ -3,7 +3,7 @@
 #          → 자비스가 진짜 바탕화면(아이콘 층 바로 밑)으로 깔리고, 바탕화면 아이콘은 모두 숨겨짐
 #  - 자비스가 켜져 있을 때 모서리를 다시 당기면 → 원래 바탕화면과 아이콘으로 돌아옴
 #  - 당기다 놓으면 벽지가 멈추지 않고 화면 끝까지 부드럽게 넘어가면서 바뀜
-#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 아이언맨·스파이더맨 모드, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
+#  - 오른쪽 클릭 → 메뉴 (자비스 시작/끄기, 아이언맨·스파이더맨·닥터 둠 모드, 런처 끄기) · 컴퓨터를 켜면 자동으로 실행됨
 import ctypes, json, math, os, secrets, subprocess, sys, threading, time, urllib.request
 try: ctypes.windll.shcore.SetProcessDpiAwareness(1)   # 화면 배율 때문에 흐려지지 않게
 except Exception: pass
@@ -290,6 +290,7 @@ def popup(e):
     elif st['mode'] == 'running':
         menu.add_command(label='아이언맨 모드', command=lambda: call('/suit?m=iron'))
         menu.add_command(label='스파이더맨 모드', command=lambda: call('/suit?m=spider'))
+        menu.add_command(label='닥터 둠 모드', command=lambda: call('/suit?m=doom'))
         menu.add_command(label='핑거 스냅 (타노스)', command=lambda: call('/suit?m=snap'))
         menu.add_separator()
         menu.add_command(label='자비스 끄기 (원래 바탕화면으로)', command=lambda: begin_trans('close'))

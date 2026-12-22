@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>연습 게임 · 에셋 확인</title>
+<style>
+  body { margin: 0; padding: 16px; background: #1d1f2b; color: #fff; font-family: sans-serif; text-align: center; }
+  canvas { image-rendering: pixelated; max-width: 100%; }
+  button { font-size: 16px; padding: 8px 14px; margin: 4px; }
+</style>
+</head>
+<body>
+<canvas id="game" width="720" height="580"></canvas>
+<div>
+  <button id="jump">1 · 점프 소리</button>
+  <button id="coin">2 · 코인 소리</button>
+  <button id="music">3 · 배경음악 켜기/끄기</button>
+</div>
+<p id="status">불러오는 중…</p>
+
+<script src="assets.js"></script>
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+ctx.imageSmoothingEnabled = false; // 픽셀 아트가 흐려지지 않게
+const status = document.getElementById("status");
+
+const SHOW = [
+  ["idle", "대기"], ["run", "달리기"], ["jump", "점프"], ["doubleJump", "2단 점프"],
+  ["fall", "떨어짐"], ["wallJump", "벽 점프"], ["hit", "피격"], ["strawberry", "딸기"],
+];
+
+function toggleMusic() {
+  const m = sounds.music;
+  if (m.paused) m.play(); else m.pause();
+}
+
+const actions = {
+  jump: () => playSound("jump"),
+  coin: () => playSound("coin"),
+  music: toggleMusic,
+};
+
+function draw(time) {
+  const seconds = time / 1000;
+
+  for (let y = 0; y < canvas.height; y += 128) {
+    for (let x = 0; x < canvas.width; x += 128) {
+      ctx.drawImage(images.background, x, y, 128, 128);
+    }
+  }
+
+  ctx.font = "bold 16px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#1d1f2b"; // 밝은 배경이라 글씨는 어둡게
+  SHOW.forEach(([name, label], i) => {
+    const x = (i % 4) * 180 + 42;
+    const y = Math.floor(i / 4) * 140 + 16;
+    // 피격은 한 번만 재생되는 것이라 2초마다 처음부터 다시 보여 준다
+    if (name === "strawberry") drawAnim(ctx, name, seconds, x + 22, y + 24, 4);
+    else drawAnim(ctx, name, name === "hit" ? seconds % 2 : seconds, x, y, 3);
+    ctx.fillText(label, x + 48, y + 118);
+  });
+
+  // 지형 타일셋 전체를 1.5배로
+  ctx.drawImage(images.terrain, 96, 292, 528, 264);
+  ctx.fillText("지형 타일셋 (한 칸 " + TILE_SIZE + "px)", 360, 574);
+
+  requestAnimationFrame(draw);
+}
+
+preload().then(({ total, failed }) => {
+  if (failed.length) {
+    status.textContent = "못 불러온 파일: " + failed.join(", ");
+    return;
+  }
+  status.textContent = "파일 " + total + "개 모두 불러옴";
+  for (const id in actions) document.getElementById(id).onclick = actions[id];
+  addEventListener("keydown", (e) => {
+    const id = { 1: "jump", 2: "coin", 3: "music" }[e.key];
+    if (id && !e.repeat) actions[id]();
+  });
+  requestAnimationFrame(draw);
+});
+</script>
+</body>
+</html>

@@ -342,10 +342,10 @@ function coreStep(now){
 const SUITS=['iron','spider','doom','thanos'];
 let suit=SUITS.includes(localStorage.getItem('jarvis-suit'))?localStorage.getItem('jarvis-suit'):'iron';
 const $top=document.getElementById('top'),$help=document.getElementById('help'),btns=[...document.querySelectorAll('#suits button')];
-const TOPS={iron:'J.A.R.V.I.S. · ONLINE',spider:'K.A.R.E.N. · CHROME-SUIT ONLINE',doom:'VON DOOM · LATVERIA PROTOCOL',thanos:'THANOS · INFINITY GAUNTLET'};
+const TOPS={iron:'J.A.R.V.I.S. · ONLINE',spider:'K.A.R.E.N. · SPIDER-SUIT ONLINE',doom:'VON DOOM · LATVERIA PROTOCOL',thanos:'THANOS · INFINITY GAUNTLET'};
 const HELP={
  iron:'주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>셀카 속 가슴에 손을 1초 대기 = 나노 슈트 입기·벗기<br>슈트를 입으면 손에도 나노 장갑 · 손바닥 리펄서<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
- spider:'검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄에 걸린 코어는 손으로 끌려옴<br>손 모양을 풀면 거미줄을 놓음 (휙 던지기)<br>셀카 속 가슴에 손을 1초 대기 = 크롬 슈트 입기·벗기<br>"캐런?" 라고 부르기 · 오른쪽 버튼 = 모드',
+ spider:'검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄에 걸린 코어는 손으로 끌려옴<br>손 모양을 풀면 거미줄을 놓음 (휙 던지기)<br>셀카 속 가슴에 손을 1초 대기 = 스파이더 슈트 입기·벗기<br>"캐런?" 라고 부르기 · 오른쪽 버튼 = 모드',
  doom:'손에 든 열쇠 끝을 가운데 열쇠구멍에 넣기<br>손목을 돌려서 열쇠 돌리기 = 둠 프로토콜<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  thanos:'왼손 = 인피니티 건틀렛<br>엄지·중지 튕기기 = 핑거 스냅<br>코어 절반과 영웅들이 재가 되어 사라짐<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드'};
 function applyFilter(){
@@ -725,7 +725,7 @@ function setSuitOn(on){
  suitOn=on;if(on){suitKind=suit;bayEnd=0;hudLit=false}
  selfie.classList.toggle('suited',on);
  if(on){suitSound(suitKind);
-  if(suitKind==='iron')speak('나노 슈트를 전개합니다.','Deploying nanotech, sir.');else speak('크롬 슈트 장착!','Suit up! Chrome suit activated.')}
+  if(suitKind==='iron')speak('나노 슈트를 전개합니다.','Deploying nanotech, sir.');else speak('스파이더 슈트 장착!','Suit up! Spider suit activated.')}
  else{tone(520,.5,'sine',.07,180);noise(.6,'bandpass',3000,600,.15,1.5,1.2)}
 }
 function suitSound(kind){
@@ -743,7 +743,7 @@ function maskAt(x,y,W,H){if(!poseMask)return 0;const rx=Math.max(0,Math.min(pose
 function revealRadius(B){const pts=[B.L(0,-.2),B.wL,B.wR,B.L(-.4,1.4),B.L(.4,1.4),[B.nose[0]-B.dn[0]*B.hw*.9,B.nose[1]-B.dn[1]*B.hw*.9]];
  return Math.max(...pts.map(p=>Math.hypot(p[0]-B.chest[0],p[1]-B.chest[1])))+30}
 function drawSelfie(now,dt){
- const ir=suitKind==='iron';suitP=suitOn?Math.min(1,suitP+dt/(ir?4.2:3)):Math.max(0,suitP-dt/(ir?2.4:1.6));   // 나노 슈트는 4.2초, 크롬 슈트는 3초에 걸쳐 천천히
+ const ir=suitKind==='iron';suitP=suitOn?Math.min(1,suitP+dt/(ir?4.2:3)):Math.max(0,suitP-dt/(ir?2.4:1.6));   // 나노 슈트는 4.2초, 스파이더 슈트는 3초에 걸쳐 천천히
  if(suitHold!=null)suitP=suitHold;   // (시험용) 진행 정도 고정
  if(selfie.style.display==='none'||video.readyState<2)return;
  const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return;
@@ -763,7 +763,7 @@ function drawSelfie(now,dt){
   sq.font='600 13px "Segoe UI","Malgun Gothic"';sq.fillStyle='#ffffff';sq.shadowColor='#000';sq.shadowBlur=4;
   sq.fillText(suitStage,14,y+24);sq.shadowBlur=0}
  sq.globalAlpha=.9;sq.fillStyle=suit==='spider'?'#ffb3bb':suit==='doom'?'#9dffb8':suit==='thanos'?'#e6c8ff':'#bff8ff';sq.font='600 16px "Segoe UI","Malgun Gothic"';sq.shadowColor='#000';sq.shadowBlur=4;
- sq.fillText(suitP>0?(suitKind==='iron'?'AURORA TITAN · NANOTECH '+Math.round(suitP*100)+'%':'CHROME-SUIT '+Math.round(suitP*100)+'%'):suit==='doom'?'LATVERIA · CAM':suit==='thanos'?'TITAN · CAM':B?'가슴에 손을 1초 대 보세요':'몸이 보이게 앉아 주세요',14,26);
+ sq.fillText(suitP>0?(suitKind==='iron'?'MARK 50 · NANOTECH '+Math.round(suitP*100)+'%':'SPIDER-SUIT '+Math.round(suitP*100)+'%'):suit==='doom'?'LATVERIA · CAM':suit==='thanos'?'TITAN · CAM':B?'가슴에 손을 1초 대 보세요':'몸이 보이게 앉아 주세요',14,26);
  sq.shadowBlur=0;sq.globalAlpha=1;
 }
 // ---------- 슈트 입체감 + 나노 흐름 ----------
@@ -802,19 +802,15 @@ function reliefMap(B,W,H,kind){   // 갑옷 판 입체 지도 (슈트 그림과 
    const sh=L(sx*.5,.02);dome(sh,sw*.21,240,150);q.strokeStyle=gray(40);q.lineWidth=lw;q.beginPath();q.arc(sh[0],sh[1],sw*.21,0,tau);q.stroke()}
   const ab=[L(-.22,.62),L(.22,.62),L(.19,1.3),L(-.19,1.3)];fillP(ab,168);line(ab,38);
   for(const b of [.8,.98,1.15])line([L(-.21,b),L(.21,b)],52,false);line([L(0,.62),L(0,1.3)],52,false);
-  const aur=[[L(-.46,.1),L(-.1,-.02),L(.2,.28),L(.44,.98)],[L(.46,.1),L(.1,-.02),L(-.2,.28),L(-.44,.98)],[L(-.32,.92),L(-.1,.7),L(.1,.7),L(.32,.92)]];
- q.save();q.lineCap='round';for(const [p0,p1,p2,p3] of aur){q.beginPath();q.moveTo(p0[0],p0[1]);q.bezierCurveTo(p1[0],p1[1],p2[0],p2[1],p3[0],p3[1]);q.strokeStyle='rgba(150,110,255,.35)';q.lineWidth=sw*.1;q.stroke();q.strokeStyle='#e8ddff';q.lineWidth=sw*.025;q.stroke()}q.restore();   // 보라빛 오로라 줄
- const col=[L(-.17,-.06),L(.17,-.06),L(.13,.07),L(-.13,.07)];fillP(col,96);line(col,45);
+  const col=[L(-.17,-.06),L(.17,-.06),L(.13,.07),L(-.13,.07)];fillP(col,96);line(col,45);
   for(const b of NECK_RINGS)line(neckRing(L,b,.155+b*.04),50,false);   // 목 마디 홈
-  const [x,y]=B.chest,r=sw*.1;q.fillStyle=gray(205);q.fillRect(x-r*.75,y-r*2.1,r*1.5,r*4.2);   // 오로라 코어(세로 막대) 자리를 볼록하게
+  const [x,y]=B.chest,r=sw*.1;q.fillStyle=gray(205);q.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;q.lineTo(x+Math.cos(a)*r*1.6,y+Math.sin(a)*r*1.6)}q.closePath();q.fill();   // 원자로 테두리
  }else{
-  const body=new Path2D();[L(-.56,-.15),L(.56,-.15),L(.52,.36),L(.3,.78),L(.17,1.45),L(-.17,1.45),L(-.3,.78),L(-.52,.36)].forEach((p,i)=>i?body.lineTo(p[0],p[1]):body.moveTo(p[0],p[1]));body.closePath();
-  for(const [s0,e,w] of [[sL,eL,wL],[sR,eR,wR]]){addCapsule(body,s0,e,sw*.15,sw*.13);addCapsule(body,e,w,sw*.13,sw*.11)}
-  q.fillStyle=gray(150);q.fill(body);q.strokeStyle=gray(70);q.lineWidth=lw*.8;q.stroke(body);   // 크롬 판은 살짝 도톰, 경계는 얕은 홈
-  q.save();q.clip(body);for(const b of [.14,.5,.92,1.22])line([L(-.7,b),L(.7,b)],40,false,lw*.9);q.restore();   // 판 이음새 홈
-  line([L(-.34,.02),L(0,.42),L(.34,.02)],215,false,lw*1.1);   // 가슴 V자 능선
-  for(const [a,b] of [[sL,eL],[eL,wL],[sR,eR],[eR,wR]])line([a,b],205,false,lw*.8);   // 팔 능선
-  for(const e of [eL,eR])dome(e,sw*.075,210,120);   // 팔꿈치 고리
+  const red=new Path2D();[L(-.56,-.15),L(.56,-.15),L(.52,.36),L(.3,.78),L(.17,1.45),L(-.17,1.45),L(-.3,.78),L(-.52,.36)].forEach((p,i)=>i?red.lineTo(p[0],p[1]):red.moveTo(p[0],p[1]));red.closePath();
+  for(const [s0,e,w] of [[sL,eL,wL],[sR,eR,wR]]){addCapsule(red,s0,e,sw*.15,sw*.13);addCapsule(red,e,w,sw*.13,sw*.11)}
+  q.fillStyle=gray(140);q.fill(red);q.strokeStyle=gray(70);q.lineWidth=lw*.8;q.stroke(red);   // 빨간 판은 살짝 도톰, 경계는 얕은 홈
+  q.strokeStyle=gray(178);q.lineWidth=Math.max(gCell*.75,1);webLines(q,L(0,.42),sw*2.2,20,[.06,.12,.19,.27,.36,.46,.58,.72,.88]);   // 거미줄 무늬는 고무처럼 도드라짐
+  const o=L(0,.42);q.fillStyle=gray(200);q.beginPath();q.ellipse(o[0],o[1],sw*.06,sw*.1,Math.atan2(B.dn[1],B.dn[0])-Math.PI/2,0,tau);q.fill();
  }
  return q.getImageData(0,0,GW,GH).data;
 }
@@ -867,32 +863,32 @@ const liqC=document.createElement('canvas'),lq=liqC.getContext('2d');let hexPat=
 function hexPattern(r){   // 육각형 그물 무늬 타일 (액체 금속 위에 은은하게)
  r=Math.round(r);if(hexPat&&hexPatR===r)return hexPat;
  const tw=Math.max(4,Math.round(r*1.732)),th=r*3,c=document.createElement('canvas');c.width=tw;c.height=th;const x=c.getContext('2d');
- x.strokeStyle='#dcd0ff';x.lineWidth=1;
+ x.strokeStyle='#cdeeff';x.lineWidth=1;
  for(const [cx,cy] of [[0,0],[tw,0],[tw/2,th/2],[0,th],[tw,th]]){x.beginPath();for(let j=0;j<6;j++){const a=Math.PI/6+j*Math.PI/3;x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}x.closePath();x.stroke()}
  hexPat=lq.createPattern(c,'repeat');hexPatR=r;return hexPat}
-function paintNanoBase(B,W,H,iron){   // 막 도착한 나노: 아이언맨 = 어두운 액체 금속(육각 무늬) / 스파이더맨 = 은빛 액체 금속 위에 청록 선이 흐름
+function paintNanoBase(B,W,H,iron){   // 막 도착한 나노: 아이언맨 = 어두운 액체 금속(육각 무늬) / 스파이더맨 = 검은 천 위에 하얀 거미줄부터 짜임
  const q=lq;if(liqC.width!==W||liqC.height!==H){liqC.width=W;liqC.height=H}
  q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over';q.globalAlpha=1;
  const g=q.createLinearGradient(0,0,0,H);
- if(iron){g.addColorStop(0,'#eef1f7');g.addColorStop(.55,'#9aa3b2');g.addColorStop(1,'#3a4250')}else{g.addColorStop(0,'#eef4fa');g.addColorStop(.5,'#7d8895');g.addColorStop(1,'#20262e')}
+ if(iron){g.addColorStop(0,'#5d6670');g.addColorStop(.55,'#272d34');g.addColorStop(1,'#0e1115')}else{g.addColorStop(0,'#2b2f3a');g.addColorStop(1,'#07080b')}
  q.fillStyle=g;q.fillRect(0,0,W,H);
  if(iron){q.globalAlpha=.3;q.fillStyle=hexPattern(Math.max(3,gCell*1.1));q.fillRect(0,0,W,H);q.globalAlpha=1}
- else{q.strokeStyle='rgba(120,240,255,.45)';q.lineWidth=1;q.beginPath();for(let y=H*.1;y<H;y+=H*.07){q.moveTo(0,y);q.lineTo(W,y)}q.stroke()}
+ else{q.strokeStyle='rgba(232,238,255,.65)';q.lineWidth=1;webLines(q,B.L(0,.42),B.sw*2.4,22,[.06,.12,.19,.27,.36,.46,.58,.72,.88,1.06,1.26])}
  q.globalCompositeOperation='multiply';q.drawImage(shadeC,0,0,W,H);
- q.globalCompositeOperation='lighter';q.globalAlpha=iron?1:.6;q.drawImage(specC,0,0,W,H);q.globalAlpha=1;if(iron){q.globalAlpha=.7;q.drawImage(specC,0,0,W,H);q.globalAlpha=1}   // 크롬은 반짝임을 살림
+ q.globalCompositeOperation='lighter';q.globalAlpha=iron?1:.3;q.drawImage(specC,0,0,W,H);q.globalAlpha=1;if(iron){q.globalAlpha=.7;q.drawImage(specC,0,0,W,H);q.globalAlpha=1}   // 스파이더는 천이라 반짝임을 약하게
  q.globalCompositeOperation='destination-in';q.setTransform(-1,0,0,1,W,0);q.drawImage(maskC,0,0,W,H);q.setTransform(1,0,0,1,0,0);
  q.drawImage(coverC,0,0,W,H);q.globalCompositeOperation='source-over'}
-function flowFront(q,F,W,H,kind,B){   // 차오르는 앞쪽: 육각 나노 조각이 반짝이며 자리를 잡음 (크롬 나노는 청록 빛 가닥이 가로로 짜임)
+function flowFront(q,F,W,H,kind,B){   // 차오르는 앞쪽: 육각 나노 조각이 반짝이며 자리를 잡음 (스파이더맨은 하얀 실이 가로로 짜임)
  const sx=W/GW,sy=H/GH,r=Math.max(4.5,gCell*1.7),hw=r*1.732,iron=kind==='iron',band=Math.max(4,B.sw/gCell*.14),ang=Math.atan2(B.ax[1],B.ax[0]);
  q.save();q.globalCompositeOperation='lighter';q.lineWidth=1.2;
  for(let row=0,y=r*.6;y<H;row++,y+=r*1.5)for(let x=row&1?hw/2:0;x<W;x+=hw){
   const i=Math.min(GH-1,y/sy|0)*GW+Math.min(GW-1,x/sx|0);if(!gIn[i])continue;
   const d=F-gArr[i];if(d<-band*.4||d>band)continue;
-  if(d<0){if(Math.random()<.3){q.globalAlpha=.6;q.fillStyle=iron?'#e5d8ff':'#c9fbff';q.fillRect(x-1,y-1,2,2)}continue}   // 바로 앞: 날아오는 나노 점
+  if(d<0){if(Math.random()<.3){q.globalAlpha=.6;q.fillStyle=iron?'#ffd98a':'#ffffff';q.fillRect(x-1,y-1,2,2)}continue}   // 바로 앞: 날아오는 나노 점
   const k=d/band,s=r*(.5+.5*Math.min(1,k*1.6))*.9;
-  q.globalAlpha=(1-k)*.95;q.strokeStyle=iron?(k<.3?'#f6f1ff':'#b48cff'):'#c9fbff';q.beginPath();
+  q.globalAlpha=(1-k)*.95;q.strokeStyle=iron?(k<.3?'#fffbe6':'#ffcf6a'):'#ffffff';q.beginPath();
   if(iron){for(let j=0;j<6;j++){const a=Math.PI/6+j*1.0472;q.lineTo(x+Math.cos(a)*s,y+Math.sin(a)*s)}q.closePath();q.stroke();
-   if(k<.4){q.globalAlpha=(.4-k)*1.8;q.fillStyle='#8f5cff';q.fill()}}
+   if(k<.4){q.globalAlpha=(.4-k)*1.8;q.fillStyle='#ff9f3a';q.fill()}}
   else{const a=ang+(((i*2654435761)>>>0)/4294967296-.5)*.7,l=s*1.3;q.moveTo(x-Math.cos(a)*l,y-Math.sin(a)*l);q.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);q.stroke()}}
  q.restore()}
 function spawnFlow(B,F,W,H,kind){   // 앞쪽에서 위로 튀어 오르는 나노 입자 / 거미줄 가닥
@@ -906,8 +902,8 @@ function renderSuit(B,now,W,H){
  const q=uq,t=now/1000,kind=suitKind,u=suitP,iron=kind==='iron';
  buildField(B,W,H);
  // 순서 (u: 0→1): 몸 맨 아래에서 머리 꼭대기까지 나노가 차오름 → 조금 뒤따라 굳으면서 진짜 슈트가 됨
- //   아이언맨: 가슴까지 차오르면 가슴 코어가 켜짐 → 헬멧까지 덮임 (~.8) → 얼굴판이 양옆에서 닫힘 (.8~.94) → 눈 (.95~)
- //   스파이더맨(크롬 나노 슈트): 은빛 금속 판이 차오르고 청록 빛선이 흐름 (~.84) → 바이저가 가로로 열림 (.86~)
+ //   아이언맨: 가슴까지 차오르면 아크 원자로가 켜짐 → 헬멧까지 덮임 (~.8) → 얼굴판이 양옆에서 닫힘 (.8~.94) → 눈 (.95~)
+ //   스파이더맨: 검은 천에 거미줄부터 짜이고 빨강·파랑이 채워짐 (~.84) → 눈 렌즈가 열림 (.86~)
  const cw=B.sw/gCell,hb=Math.max(6,cw*.3),s1=1.6,s2=Math.max(2,hb*.3),aEnd=gMax+cw*.25,c1=iron?.8:.84;
  const x=cl01((u-.02)/(c1-.02)),e=x*x*(3-2*x),F=gMin-s1+(aEnd+s2+hb-gMin+s1)*e,Fh=F-hb,done=e>=1;
  const eo=iron?0:cl01((u-.86)/.12);
@@ -915,16 +911,16 @@ function renderSuit(B,now,W,H){
  if(iron)paintIron(q,B,W,H);else paintSpider(q,B,W,H);
  // 진짜 내 몸의 주름·그림자를 살짝 얹어서 정말 입은 것처럼
  q.globalCompositeOperation='soft-light';q.globalAlpha=.45;q.filter='grayscale(1) contrast(1.4)';q.setTransform(-1,0,0,1,W,0);q.drawImage(video,0,0,W,H);q.setTransform(1,0,0,1,0,0);q.filter='none';q.globalAlpha=1;
- // 입체감: 둥근 몸처럼 그림자(곱하기) + 금속 반짝임(더하기). 크롬은 반짝임이 살아야 해서 강하게
+ // 입체감: 둥근 몸처럼 그림자(곱하기) + 금속 반짝임(더하기). 스파이더 슈트는 천이라 반짝임을 약하게
  q.imageSmoothingEnabled=true;q.globalCompositeOperation='multiply';q.drawImage(shadeC,0,0,W,H);
- q.globalCompositeOperation='lighter';q.globalAlpha=iron?.9:.6;q.drawImage(specC,0,0,W,H);q.globalAlpha=1;
+ q.globalCompositeOperation='lighter';q.globalAlpha=iron?.9:.25;q.drawImage(specC,0,0,W,H);q.globalAlpha=1;
  // 내 몸 모양 전체(머리카락까지)만 남기기
  q.globalCompositeOperation='destination-in';q.setTransform(-1,0,0,1,W,0);q.drawImage(maskC,0,0,W,H);q.setTransform(1,0,0,1,0,0);
  q.globalCompositeOperation='source-over';
- if(B.vis){fitHelmet(B,W,H);paintChinShadow(q,B,iron);if(iron)paintHelmetShell(q,B);else paintChromeHelmet(q,B,.12+.88*backOut(eo))}
+ if(B.vis){fitHelmet(B,W,H);paintChinShadow(q,B,iron);if(iron)paintHelmetShell(q,B);else paintSpiderMask(q,B,.12+.88*backOut(eo))}
  // 아직 안 굳은 곳은 잘라 냄 → 그 자리에는 아래 층의 액체 금속(나노)이 보임
  if(!done){suitMasks(F,Fh,s1,s2);q.globalCompositeOperation='destination-in';q.drawImage(hardC,0,0,W,H);q.globalCompositeOperation='source-over'}
- if(iron){const rp=cl01((F-gChest)/5);   // 나노가 가슴까지 차오르면 가슴 코어가 켜짐
+ if(iron){const rp=cl01((F-gChest)/5);   // 나노가 가슴까지 차오르면 아크 원자로가 켜짐
   if(rp>0){if(!reactorLit){reactorLit=true;if(suitOn){tone(190,.7,'sine',.09,560);noise(.35,'bandpass',2400,5200,.08,1,1.4);flash=Math.max(flash,.15);flashCol='#9ff3ff'}}
    q.globalAlpha=rp;paintReactor(q,B,t,cl01((F-gChest-2)/10));q.globalAlpha=1}
   else reactorLit=false;
@@ -936,19 +932,19 @@ function renderSuit(B,now,W,H){
   if(eo<=0)hudLit=false}
  if(sweepT0){const k=(FT-sweepT0)/1100;   // 다 입은 순간: 반짝임이 몸 아래에서 머리 위로 훑고 지나감 (광택)
   if(k>=1||k<0)sweepT0=0;else{const c=B.L(0,1.7-3.9*easeIO(k)),w=B.sw*.32,g=q.createLinearGradient(c[0]+B.dn[0]*w,c[1]+B.dn[1]*w,c[0]-B.dn[0]*w,c[1]-B.dn[1]*w);
-   g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,iron?'rgba(240,236,255,.6)':'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');
+   g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,iron?'rgba(255,246,228,.6)':'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');
    q.save();q.globalCompositeOperation='source-atop';q.fillStyle=g;q.fillRect(0,0,W,H);q.restore()}}
  if(!done&&F>gMin){paintNanoBase(B,W,H,iron);sq.drawImage(liqC,0,0)}
  sq.drawImage(suitC,0,0);
  if(F<gMax+s1){flowFront(sq,F,W,H,kind,B);spawnFlow(B,F,W,H,kind)}
- suitStage=iron?(F<gChest?'NANITES · RISING':Fh<gNeck?'AURORA CORE ONLINE':!done?'NANITES · HELMET':u<.95?'FACEPLATE SEAL':'HUD ONLINE')
-               :(Fh<gNeck?'CHROME · FORMING':!done?'CHROME · HELMET':u<.98?'VISOR · CALIBRATE':'KAREN ONLINE');
+ suitStage=iron?(F<gChest?'NANITES · RISING':Fh<gNeck?'ARC REACTOR ONLINE':!done?'NANITES · HELMET':u<.95?'FACEPLATE SEAL':'HUD ONLINE')
+               :(Fh<gNeck?'SUIT · WEAVING':!done?'SUIT · MASK':u<.98?'LENS · CALIBRATE':'KAREN ONLINE');
 }
 function nanoStep(q){
  if(!nano.length)return;q.globalCompositeOperation='lighter';
  for(const p of nano){p.x+=p.vx;p.y+=p.vy;p.life-=.06;
-  if(p.kind==='iron'){q.globalAlpha=Math.max(0,p.life);q.fillStyle=p.life>.6?'#f1eaff':'#a77bff';q.fillRect(p.x-1.5,p.y-1.5,3,3)}
-  else{q.globalAlpha=Math.max(0,p.life)*.85;q.strokeStyle='#9ff6ff';q.lineWidth=1;q.beginPath();q.moveTo(p.x,p.y);q.lineTo(p.x-Math.sin(p.a)*9,p.y+Math.cos(p.a)*9);q.stroke()}}
+  if(p.kind==='iron'){q.globalAlpha=Math.max(0,p.life);q.fillStyle=p.life>.6?'#fff2c0':'#ff9a3a';q.fillRect(p.x-1.5,p.y-1.5,3,3)}
+  else{q.globalAlpha=Math.max(0,p.life)*.85;q.strokeStyle='#ffffff';q.lineWidth=1;q.beginPath();q.moveTo(p.x,p.y);q.lineTo(p.x-Math.sin(p.a)*9,p.y+Math.cos(p.a)*9);q.stroke()}}
  nano=nano.filter(p=>p.life>0);q.globalCompositeOperation='source-over';q.globalAlpha=1;
 }
 function polyPath(q,pts){q.beginPath();pts.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.closePath()}
@@ -960,35 +956,34 @@ function limb(q,a,b,wa,wb,c1,c2,c3){const [nx,ny]=litNormal(b[0]-a[0],b[1]-a[1])
  const g=q.createLinearGradient(mx+nx*w,my+ny*w,mx-nx*w,my-ny*w);g.addColorStop(0,c2);g.addColorStop(.3,c1);g.addColorStop(.75,c2);g.addColorStop(1,c3);
  q.fillStyle=g;capsulePath(q,a[0],a[1],b[0],b[1],wa,wb);q.fill()}
 const NECK_RINGS=[-.12,-.19,-.26],neckRing=(L,b,w)=>[L(-w,b+.012),L(-w*.5,b+.022),L(0,b+.026),L(w*.5,b+.022),L(w,b+.012)];   // 목 둘레 고리 (카메라가 살짝 위에서 보니 가운데가 아래로 휨)
-function paintIron(q,B,W,H){   // 오로라 티타늄: 은백색 판, 보라 빛 아크 줄, 보라빛 배·아래팔, 가슴판, 어깨 돔
+function paintIron(q,B,W,H){   // 마크 50: 빨강 몸통, 금색 배·아래팔, 가슴판, 어깨 돔
  const {L,sw,sL,sR,eL,eR,wL,wR}=B;
- let g=q.createLinearGradient(0,B.sm[1]-sw*.6,0,B.sm[1]+sw*1.6);g.addColorStop(0,'#eef2f8');g.addColorStop(.45,'#b4bdca');g.addColorStop(1,'#4a5361');q.fillStyle=g;q.fillRect(0,0,W,H);
- const ch=B.chest;g=q.createRadialGradient(ch[0]-sw*.18,ch[1]-sw*.22,sw*.05,ch[0],ch[1],sw*1.2);g.addColorStop(0,'rgba(200,185,255,.5)');g.addColorStop(1,'rgba(200,185,255,0)');q.fillStyle=g;q.fillRect(0,0,W,H);
+ let g=q.createLinearGradient(0,B.sm[1]-sw*.6,0,B.sm[1]+sw*1.6);g.addColorStop(0,'#9c1014');g.addColorStop(.45,'#c41d20');g.addColorStop(1,'#5c0709');q.fillStyle=g;q.fillRect(0,0,W,H);
+ const ch=B.chest;g=q.createRadialGradient(ch[0]-sw*.18,ch[1]-sw*.22,sw*.05,ch[0],ch[1],sw*1.2);g.addColorStop(0,'rgba(255,170,140,.55)');g.addColorStop(1,'rgba(255,170,140,0)');q.fillStyle=g;q.fillRect(0,0,W,H);
  for(const [h,kn,an] of [[B.hipL,B.knL,B.anL],[B.hipR,B.knR,B.anR]]){if(!h||!kn)continue;   // 다리가 보이면: 빨간 허벅지·정강이 + 금색 무릎
-  limb(q,h,kn,sw*.21,sw*.16,'#dfe4ec','#9aa4b3','#3a4250');if(an)limb(q,kn,an,sw*.15,sw*.12,'#d8282a','#8e0e11','#3c0405');
-  q.fillStyle='#b48cff';q.beginPath();q.arc(kn[0],kn[1],sw*.09,0,tau);q.fill();q.strokeStyle='rgba(40,20,0,.8)';q.lineWidth=1.5;q.stroke()}
- for(const [s,e,w] of [[sL,eL,wL],[sR,eR,wR]]){limb(q,s,e,sw*.17,sw*.15,'#dfe4ec','#9aa4b3','#3a4250');limb(q,e,w,sw*.14,sw*.12,'#c9b8ff','#6f56b8','#2a2150');
+  limb(q,h,kn,sw*.21,sw*.16,'#d8282a','#8e0e11','#3c0405');if(an)limb(q,kn,an,sw*.15,sw*.12,'#d8282a','#8e0e11','#3c0405');
+  q.fillStyle='#e0b050';q.beginPath();q.arc(kn[0],kn[1],sw*.09,0,tau);q.fill();q.strokeStyle='rgba(40,20,0,.8)';q.lineWidth=1.5;q.stroke()}
+ for(const [s,e,w] of [[sL,eL,wL],[sR,eR,wR]]){limb(q,s,e,sw*.17,sw*.15,'#d8282a','#8e0e11','#3c0405');limb(q,e,w,sw*.14,sw*.12,'#f0c460','#a8741e','#4a3006');
   q.fillStyle='#2a2a2e';q.beginPath();q.arc(e[0],e[1],sw*.1,0,tau);q.fill();q.strokeStyle='#8d949c';q.lineWidth=1.5;q.stroke()}
  for(const sx of [-1,1]){const pec=[L(sx*.05,.1),L(sx*.44,.06),L(sx*.48,.3),L(sx*.32,.52),L(sx*.07,.55),L(sx*.04,.3)];
-  g=q.createLinearGradient(...L(sx*.1,.1),...L(sx*.4,.55));g.addColorStop(0,'#ffffff');g.addColorStop(1,'#8d97a6');q.fillStyle=g;polyPath(q,pec);q.fill();seam(q,pec)}
- const ab=[L(-.22,.62),L(.22,.62),L(.19,1.3),L(-.19,1.3)];g=q.createLinearGradient(...L(-.22,.6),...L(.22,1.3));g.addColorStop(0,'#d9ccff');g.addColorStop(.5,'#8e74d6');g.addColorStop(1,'#3a2a6e');
+  g=q.createLinearGradient(...L(sx*.1,.1),...L(sx*.4,.55));g.addColorStop(0,'#ee4a40');g.addColorStop(1,'#8a0c10');q.fillStyle=g;polyPath(q,pec);q.fill();seam(q,pec)}
+ const ab=[L(-.22,.62),L(.22,.62),L(.19,1.3),L(-.19,1.3)];g=q.createLinearGradient(...L(-.22,.6),...L(.22,1.3));g.addColorStop(0,'#ffd97a');g.addColorStop(.5,'#c8902a');g.addColorStop(1,'#6e4a10');
  q.fillStyle=g;polyPath(q,ab);q.fill();seam(q,ab);
  for(const b of [.8,.98,1.15])seam(q,[L(-.21,b),L(.21,b)],false);seam(q,[L(0,.62),L(0,1.3)],false);
  for(const sx of [-1,1]){seam(q,[L(sx*.48,.32),L(sx*.42,.8),L(sx*.36,1.3)],false);
-  const sh=L(sx*.5,.02);g=q.createRadialGradient(sh[0]-sw*.06,sh[1]-sw*.08,sw*.02,sh[0],sh[1],sw*.22);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#b9c2cf');g.addColorStop(1,'#3d4655');
+  const sh=L(sx*.5,.02);g=q.createRadialGradient(sh[0]-sw*.06,sh[1]-sw*.08,sw*.02,sh[0],sh[1],sw*.22);g.addColorStop(0,'#ff7a66');g.addColorStop(.5,'#c41d20');g.addColorStop(1,'#5c0709');
   q.fillStyle=g;q.beginPath();q.arc(sh[0],sh[1],sw*.21,0,tau);q.fill();q.lineWidth=2;q.strokeStyle='rgba(20,0,0,.8)';q.stroke()}
- const aur=[[L(-.46,.1),L(-.1,-.02),L(.2,.28),L(.44,.98)],[L(.46,.1),L(.1,-.02),L(-.2,.28),L(-.44,.98)],[L(-.32,.92),L(-.1,.7),L(.1,.7),L(.32,.92)]];
- q.save();q.lineCap='round';for(const [p0,p1,p2,p3] of aur){q.beginPath();q.moveTo(p0[0],p0[1]);q.bezierCurveTo(p1[0],p1[1],p2[0],p2[1],p3[0],p3[1]);q.strokeStyle='rgba(150,110,255,.35)';q.lineWidth=sw*.1;q.stroke();q.strokeStyle='#e8ddff';q.lineWidth=sw*.025;q.stroke()}q.restore();   // 보라빛 오로라 줄
  const col=[L(-.17,-.06),L(.17,-.06),L(.13,.07),L(-.13,.07)];q.fillStyle='#3a3a40';polyPath(q,col);q.fill();seam(q,col);
  for(const b of NECK_RINGS){const w=.155+b*.04;seam(q,neckRing(L,b,w),false,2.2)}   // 목 마디 (기계식 목 갑옷)
 }
-function paintReactor(q,B,t,on=1){const [x,y]=B.chest,r=B.sw*.1;   // 오로라 코어: 가슴의 세로 막대 (나노 입자가 여기서 나옴)
- const bar=(w,h)=>{const R=w/2;q.beginPath();q.moveTo(x-R,y-h/2+R);q.arc(x,y-h/2+R,R,Math.PI,0);q.lineTo(x+R,y+h/2-R);q.arc(x,y+h/2-R,R,0,Math.PI);q.closePath()};
- let g=q.createLinearGradient(x-r*.9,y,x+r*.9,y);g.addColorStop(0,'#f5f7fb');g.addColorStop(.5,'#8e97a6');g.addColorStop(1,'#2a3140');
- q.fillStyle=g;bar(r*1.5,r*4.2);q.fill();q.strokeStyle='#14171f';q.lineWidth=1.5;q.stroke();
- q.globalCompositeOperation='lighter';const gg=q.createRadialGradient(x,y,0,x,y,r*3.2);gg.addColorStop(0,`rgba(190,160,255,${.6*on})`);gg.addColorStop(1,'rgba(190,160,255,0)');q.fillStyle=gg;q.fillRect(x-r*3.2,y-r*3.2,r*6.4,r*6.4);q.globalCompositeOperation='source-over';
- g=q.createLinearGradient(x,y-r*1.7,x,y+r*1.7);g.addColorStop(0,on>.5?'#ffffff':'#7a7f8c');g.addColorStop(.5,on>.5?'#d9c8ff':'#4b4f5c');g.addColorStop(1,on>.5?'#8a5cff':'#262a33');
- q.fillStyle=g;bar(r*(.9+.04*Math.sin(t*6)),r*3.4);q.fill()}
+function paintReactor(q,B,t,on=1){const [x,y]=B.chest,r=B.sw*.1;   // 마크 50 육각 나노 하우징 (나노 입자가 여기서 나옴)
+ const hex=R=>{q.beginPath();for(let i=0;i<6;i++){const a=Math.PI/6+i*Math.PI/3;q.lineTo(x+Math.cos(a)*R,y+Math.sin(a)*R)}q.closePath()};
+ let g=q.createLinearGradient(x-r*1.6,y-r*1.6,x+r*1.6,y+r*1.6);g.addColorStop(0,'#eef1f5');g.addColorStop(.35,'#9aa1a9');g.addColorStop(.7,'#3c4148');g.addColorStop(1,'#14171b');
+ q.fillStyle=g;hex(r*1.6);q.fill();q.strokeStyle='#0b0d0f';q.lineWidth=1.5;q.stroke();
+ g=q.createLinearGradient(x+r,y+r,x-r,y-r);g.addColorStop(0,'#d7dde3');g.addColorStop(1,'#272b31');q.fillStyle=g;hex(r*1.32);q.fill();
+ q.globalCompositeOperation='lighter';const gg=q.createRadialGradient(x,y,0,x,y,r*3.4);gg.addColorStop(0,`rgba(140,230,255,${.6*on})`);gg.addColorStop(1,'rgba(140,230,255,0)');q.fillStyle=gg;q.fillRect(x-r*3.4,y-r*3.4,r*6.8,r*6.8);q.globalCompositeOperation='source-over';
+ g=q.createRadialGradient(x-r*.2,y-r*.25,0,x,y,r*1.08);g.addColorStop(0,'#ffffff');g.addColorStop(.45,on>.5?'#c8faff':'#6a8a99');g.addColorStop(1,on>.5?'#1fb8f0':'#24343c');q.fillStyle=g;hex(r*(1.04+.04*Math.sin(t*6)));q.fill();
+ q.strokeStyle='rgba(30,140,200,.75)';q.lineWidth=1.2;q.beginPath();for(let i=0;i<3;i++){const a=Math.PI/6+i*Math.PI/3;q.moveTo(x+Math.cos(a)*r*.92,y+Math.sin(a)*r*.92);q.lineTo(x-Math.cos(a)*r*.92,y-Math.sin(a)*r*.92)}q.stroke()}
 function headFrame(B){const hx=[B.eyeR[0]-B.eyeL[0],B.eyeR[1]-B.eyeL[1]],l=Math.hypot(hx[0],hx[1])||1;hx[0]/=l;hx[1]/=l;
  const hy=[-hx[1],hx[0]],c=[(B.eyeL[0]+B.eyeR[0])/2,(B.eyeL[1]+B.eyeR[1])/2],k=B.hw;return (a,b)=>[c[0]+hx[0]*a*k+hy[0]*b*k,c[1]+hx[1]*a*k+hy[1]*b*k]}
 let helmFit={w:.6,top:.86,tw:.6,tt:.86,stamp:-1};
@@ -1014,62 +1009,63 @@ function paintChinShadow(q,B,iron){   // 헬멧·마스크가 목과 어깨에 �
  q.fillStyle=g;q.beginPath();q.arc(0,0,r,0,tau);q.fill();q.restore()}
 function paintHelmetShell(q,B){   // 빨간 헬멧 껍데기: 왼쪽 위가 밝고 오른쪽 아래 가장자리가 어두운 둥근 금속 (나노가 차오르는 대로 아래부터 굳음)
  const {G:F,kk:k,shell}=helmetGeo(B);q.save();
- let o=F(-.22,-.5),g=q.createRadialGradient(o[0],o[1],k*.04,o[0],o[1],k*1.15);g.addColorStop(0,'#ffffff');g.addColorStop(.2,'#e3e8f0');g.addColorStop(.58,'#8f99a8');g.addColorStop(1,'#2c333e');
+ let o=F(-.22,-.5),g=q.createRadialGradient(o[0],o[1],k*.04,o[0],o[1],k*1.15);g.addColorStop(0,'#ff8c78');g.addColorStop(.2,'#e2332b');g.addColorStop(.58,'#a3121a');g.addColorStop(1,'#360306');
  q.fillStyle=g;q.fill(shell);
- q.lineWidth=Math.max(1,k*.02);q.strokeStyle='rgba(20,24,34,.85)';q.beginPath();
+ q.lineWidth=Math.max(1,k*.02);q.strokeStyle='rgba(30,0,2,.85)';q.beginPath();
  for(const sx of [-1,1]){const a=F(sx*.5,-.6),b=F(sx*.47,.08),c=F(sx*.36,.64);q.moveTo(a[0],a[1]);q.quadraticCurveTo(b[0],b[1],c[0],c[1])}q.stroke();
- q.globalCompositeOperation='lighter';o=F(-.24,-.6);g=q.createRadialGradient(o[0],o[1],0,o[0],o[1],k*.34);g.addColorStop(0,'rgba(240,240,255,.8)');g.addColorStop(1,'rgba(220,210,255,0)');q.fillStyle=g;q.fill(shell);q.globalCompositeOperation='source-over';
- q.lineWidth=2;q.strokeStyle='#171c26';q.stroke(shell);q.restore()}
-function paintFaceplate(q,B,fp=1,eye=1){   // 은백색 얼굴판: 양옆에서 가운데로 닫힘 → 눈이 켜짐
+ q.globalCompositeOperation='lighter';o=F(-.24,-.6);g=q.createRadialGradient(o[0],o[1],0,o[0],o[1],k*.34);g.addColorStop(0,'rgba(255,228,214,.7)');g.addColorStop(1,'rgba(255,200,180,0)');q.fillStyle=g;q.fill(shell);q.globalCompositeOperation='source-over';
+ q.lineWidth=2;q.strokeStyle='#2a0204';q.stroke(shell);q.restore()}
+function paintFaceplate(q,B,fp=1,eye=1){   // 금색 얼굴판: 양옆에서 가운데로 닫힘 → 눈이 켜짐
  const {F,P,k,face}=helmetGeo(B),quad=(a0,a1,b0,b1)=>{const c=[F(a0,b0),F(a1,b0),F(a1,b1),F(a0,b1)];q.moveTo(c[0][0],c[0][1]);for(let i=1;i<4;i++)q.lineTo(c[i][0],c[i][1]);q.closePath()};
- const spark=(at,n)=>{q.save();q.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const p=at();q.globalAlpha=rnd(.45,1);q.fillStyle=Math.random()<.5?'#f3edff':'#b48cff';q.fillRect(p[0]-1.5,p[1]-1.5,3,3)}q.restore()};
+ const spark=(at,n)=>{q.save();q.globalCompositeOperation='lighter';for(let i=0;i<n;i++){const p=at();q.globalAlpha=rnd(.45,1);q.fillStyle=Math.random()<.5?'#fff4c8':'#ffb347';q.fillRect(p[0]-1.5,p[1]-1.5,3,3)}q.restore()};
  q.save();if(fp<1){q.beginPath();quad(-.66,-.66*(1-fp),-.75,.9);quad(.66*(1-fp),.66,-.75,.9);q.clip()}
- let o=F(-.18,-.3),g=q.createLinearGradient(o[0],o[1],...F(.3,.7));g.addColorStop(0,'#dfe5ef');g.addColorStop(.3,'#8a94a4');g.addColorStop(.65,'#4b5464');g.addColorStop(1,'#262d3a');
+ let o=F(-.18,-.3),g=q.createLinearGradient(o[0],o[1],...F(.3,.7));g.addColorStop(0,'#fff3c4');g.addColorStop(.25,'#efc65c');g.addColorStop(.62,'#ad7820');g.addColorStop(1,'#4c3106');
  q.fillStyle=g;q.fill(face);
- q.globalCompositeOperation='lighter';g=q.createLinearGradient(...F(-.07,0),...F(.07,0));g.addColorStop(0,'rgba(232,224,255,0)');g.addColorStop(.5,'rgba(232,224,255,.32)');g.addColorStop(1,'rgba(232,224,255,0)');q.fillStyle=g;q.fill(face);q.globalCompositeOperation='source-over';
- q.lineWidth=2.2;q.strokeStyle='#1a2030';q.stroke(face);
- q.strokeStyle='rgba(24,30,44,.9)';q.lineWidth=1.6;q.beginPath();
+ q.globalCompositeOperation='lighter';g=q.createLinearGradient(...F(-.07,0),...F(.07,0));g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(.5,'rgba(255,240,200,.32)');g.addColorStop(1,'rgba(255,240,200,0)');q.fillStyle=g;q.fill(face);q.globalCompositeOperation='source-over';
+ q.lineWidth=2.2;q.strokeStyle='#2e1c03';q.stroke(face);
+ q.strokeStyle='rgba(40,25,3,.9)';q.lineWidth=1.6;q.beginPath();
  for(const [a,b,c2,d] of [[-.16,.46,.16,.46],[-.1,.52,-.1,.66],[.1,.52,.1,.66],[-.3,-.3,0,-.36],[.3,-.3,0,-.36],[-.37,.18,-.22,.42],[.37,.18,.22,.42]]){const A=F(a,b),C=F(c2,d);q.moveTo(A[0],A[1]);q.lineTo(C[0],C[1])}q.stroke();
- const eyeP=sx=>P([[sx*.42,-.08],[sx*.07,-.05],[sx*.08,.02],[sx*.4,.03]]);
+ const eyeP=sx=>P([[sx*.33,-.07],[sx*.08,-.03],[sx*.1,.03],[sx*.31,.02]]);
  if(eye>0){q.globalCompositeOperation='lighter';
-  for(const sx of [-1,1]){const ce=F(sx*.2,-.01),gg=q.createRadialGradient(ce[0],ce[1],0,ce[0],ce[1],k*.24);gg.addColorStop(0,`rgba(215,200,255,${.6*eye})`);gg.addColorStop(1,'rgba(150,120,255,0)');
-   q.fillStyle=gg;q.fillRect(ce[0]-k*.24,ce[1]-k*.24,k*.48,k*.48);q.globalAlpha=eye;q.fillStyle='#f3efff';polyPath(q,eyeP(sx));q.fill();q.globalAlpha=1}
+  for(const sx of [-1,1]){const ce=F(sx*.2,-.01),gg=q.createRadialGradient(ce[0],ce[1],0,ce[0],ce[1],k*.24);gg.addColorStop(0,`rgba(200,250,255,${.6*eye})`);gg.addColorStop(1,'rgba(120,220,255,0)');
+   q.fillStyle=gg;q.fillRect(ce[0]-k*.24,ce[1]-k*.24,k*.48,k*.48);q.globalAlpha=eye;q.fillStyle='#f2feff';polyPath(q,eyeP(sx));q.fill();q.globalAlpha=1}
   q.globalCompositeOperation='source-over'}
- else{q.fillStyle='#1d2230';for(const sx of [-1,1]){polyPath(q,eyeP(sx));q.fill()}}
+ else{q.fillStyle='#1d1407';for(const sx of [-1,1]){polyPath(q,eyeP(sx));q.fill()}}
  q.restore();
  if(fp<1)spark(()=>{const sx=Math.random()<.5?-1:1;return F(sx*.66*(1-fp)+rnd(-.02,.02),rnd(-.5,.74))},28);
 }
 function addCapsule(path,a,b,wa,wb){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,an=Math.atan2(dy,dx);
  path.moveTo(a[0]+nx*wa,a[1]+ny*wa);path.lineTo(b[0]+nx*wb,b[1]+ny*wb);path.arc(b[0],b[1],wb,an+Math.PI/2,an-Math.PI/2,true);path.lineTo(a[0]-nx*wa,a[1]-ny*wa);path.arc(a[0],a[1],wa,an-Math.PI/2,an+Math.PI/2,true);path.closePath()}
-function paintSpider(q,B,W,H){   // 크롬 나노 슈트 (스파이더맨 모드): 은빛 금속 판 + 가슴 V자 청록 빛선 + 팔·다리 빛줄 + 팔꿈치 고리. 원작 디자인과 다른 독자 디자인
+function webLines(q,o,R,n,rings){q.beginPath();
+ for(let i=0;i<n;i++){const a=i*tau/n;q.moveTo(o[0],o[1]);q.lineTo(o[0]+Math.cos(a)*R,o[1]+Math.sin(a)*R)}
+ for(const rr of rings){const r=rr*R;for(let i=0;i<n;i++){const a1=i*tau/n,a2=(i+1)*tau/n,x1=o[0]+Math.cos(a1)*r,y1=o[1]+Math.sin(a1)*r,x2=o[0]+Math.cos(a2)*r,y2=o[1]+Math.sin(a2)*r;
+  q.moveTo(x1,y1);q.quadraticCurveTo((x1+x2)/2*.9+o[0]*.1,(y1+y2)/2*.9+o[1]*.1,x2,y2)}}
+ q.stroke()}
+function paintSpider(q,B,W,H){   // 빨강 가운데 + 파랑 옆구리, 거미줄 무늬, 가슴 거미
  const {L,sw,sL,sR,eL,eR,wL,wR}=B;
- const pl=(pts,w,c)=>{q.strokeStyle=c;q.lineWidth=w;q.beginPath();pts.forEach((p,i)=>i?q.lineTo(p[0],p[1]):q.moveTo(p[0],p[1]));q.stroke()};
- let g=q.createLinearGradient(0,B.sm[1]-sw,0,B.sm[1]+sw*1.5);g.addColorStop(0,'#f1f6fa');g.addColorStop(.42,'#9aa6b3');g.addColorStop(.8,'#4a5360');g.addColorStop(1,'#232a33');q.fillStyle=g;q.fillRect(0,0,W,H);
- const tor=new Path2D();[L(-.56,-.15),L(.56,-.15),L(.52,.36),L(.3,.78),L(.17,1.45),L(-.17,1.45),L(-.3,.78),L(-.52,.36)].forEach((p,i)=>i?tor.lineTo(p[0],p[1]):tor.moveTo(p[0],p[1]));tor.closePath();
- q.save();q.clip(tor);
- const hl=L(-.5,-.1),hr=L(.5,1.3),hg=q.createLinearGradient(hl[0],hl[1],hr[0],hr[1]);   // 몸통을 가로지르는 비스듬한 반사 띠
- hg.addColorStop(0,'rgba(255,255,255,0)');hg.addColorStop(.45,'rgba(255,255,255,.32)');hg.addColorStop(.55,'rgba(255,255,255,0)');q.fillStyle=hg;q.fillRect(0,0,W,H);
- for(const b of [.14,.5,.92,1.22])seam(q,[L(-.7,b),L(.7,b)],false,Math.max(1.4,sw*.035));   // 판 이음새
- const v=[L(-.34,.02),L(0,.42),L(.34,.02)];   // 가슴 V자 청록 빛선 (은은한 번짐 + 밝은 심)
- pl(v,sw*.12,'rgba(60,235,255,.3)');pl(v,sw*.03,'#c4fbff');
+ let g=q.createLinearGradient(0,B.sm[1]-sw,0,B.sm[1]+sw*1.5);g.addColorStop(0,'#2a52c8');g.addColorStop(1,'#0f2160');q.fillStyle=g;q.fillRect(0,0,W,H);
+ const red=new Path2D();[L(-.56,-.15),L(.56,-.15),L(.52,.36),L(.3,.78),L(.17,1.45),L(-.17,1.45),L(-.3,.78),L(-.52,.36)].forEach((p,i)=>i?red.lineTo(p[0],p[1]):red.moveTo(p[0],p[1]));red.closePath();
+ const hd=[L(-.48,-2.2),L(.48,-2.2),L(.48,-.1),L(-.48,-.1)];red.moveTo(hd[0][0],hd[0][1]);hd.slice(1).forEach(p=>red.lineTo(p[0],p[1]));red.closePath();
+ for(const [s,e,w] of [[sL,eL,wL],[sR,eR,wR]]){addCapsule(red,s,e,sw*.15,sw*.13);addCapsule(red,e,w,sw*.13,sw*.11)}
+ for(const [kn,an] of [[B.knL,B.anL],[B.knR,B.anR]])if(kn&&an)addCapsule(red,kn,an,sw*.14,sw*.12);   // 다리가 보이면 빨간 부츠
+ g=q.createRadialGradient(B.chest[0]-sw*.2,B.chest[1]-sw*.3,sw*.1,B.chest[0],B.chest[1],sw*1.6);g.addColorStop(0,'#f2393e');g.addColorStop(1,'#7c0a10');q.fillStyle=g;q.fill(red);
+ q.save();q.clip(red);q.strokeStyle='rgba(15,0,3,.85)';q.lineWidth=1.3;webLines(q,L(0,.42),sw*2.2,20,[.06,.12,.19,.27,.36,.46,.58,.72,.88]);q.restore();
+ q.lineWidth=2.4;q.strokeStyle='#0a0204';q.stroke(red);
+ const o=L(0,.42),s=sw*.2,rot=Math.atan2(B.dn[1],B.dn[0])-Math.PI/2;
+ q.save();q.translate(o[0],o[1]);q.rotate(rot);q.fillStyle='#0a0204';q.strokeStyle='#0a0204';
+ q.beginPath();q.ellipse(0,s*.1,s*.16,s*.32,0,0,tau);q.fill();q.beginPath();q.ellipse(0,-s*.3,s*.11,s*.13,0,0,tau);q.fill();q.lineWidth=s*.07;
+ const st=[-.22,-.1,.05,.18],kn=[[.42,-.5],[.5,-.18],[.5,.18],[.42,.5]],ft=[[.55,-.95],[.8,-.3],[.8,.35],[.58,.98]];
+ for(const sx of [-1,1])for(let j=0;j<4;j++){q.beginPath();q.moveTo(sx*s*.1,st[j]*s);q.lineTo(sx*kn[j][0]*s,kn[j][1]*s);q.lineTo(sx*ft[j][0]*s,ft[j][1]*s);q.stroke()}
  q.restore();
- for(const [a,b] of [[sL,eL],[eL,wL],[sR,eR],[eR,wR]])pl([a,b],sw*.03,'rgba(150,250,255,.85)');   // 팔 빛줄
- for(const [kn,an] of [[B.knL,B.anL],[B.knR,B.anR]])if(kn&&an)pl([kn,an],sw*.03,'rgba(150,250,255,.85)');   // 다리가 보이면 다리 빛줄
- for(const e of [eL,eR]){q.fillStyle='#1b2129';q.beginPath();q.arc(e[0],e[1],sw*.075,0,tau);q.fill();q.strokeStyle='#8ff4ff';q.lineWidth=sw*.02;q.stroke()}   // 팔꿈치 관절 고리
 }
-function paintChromeHelmet(q,B,eo=1){   // 크롬 헬멧: 둥근 은빛 돔 + 가로로 긴 청록 바이저 (eo: 바이저가 열린 정도. 가는 선에서 넓은 띠로)
- const F=headFrame(B),G=headFit(F,.52,.86),kk=B.hw*Math.max(...fitScale(.52,.86));
- const helm=new Path2D();smoothPath(helm,pts2(G,[[-.52,.12],[-.56,-.38],[-.4,-.8],[0,-.92],[.4,-.8],[.56,-.38],[.52,.12],[.36,.5],[.2,.84],[0,.92],[-.2,.84],[-.36,.5]]));
- const o=G(-.22,-.52),g=q.createRadialGradient(o[0],o[1],kk*.04,o[0],o[1],kk*1.25);
- g.addColorStop(0,'#ffffff');g.addColorStop(.35,'#c7d2dd');g.addColorStop(.75,'#5f6b78');g.addColorStop(1,'#222a33');
- q.fillStyle=g;q.fill(helm);
- q.save();q.clip(helm);seam(q,pts2(G,[[0,-.9],[0,.9]]),false,Math.max(1.2,kk*.025));q.restore();   // 가운데 이음새
- q.lineWidth=Math.max(1.5,kk*.04);q.strokeStyle='#12171d';q.stroke(helm);
- const cy=-.12,hh=.02+.075*eo,vis=new Path2D();   // 바이저: 눈 높이의 가로 띠
- smoothPath(vis,pts2(G,[[-.48,cy],[-.3,cy-hh],[.3,cy-hh],[.48,cy],[.3,cy+hh],[-.3,cy+hh]]));
- const a=G(-.5,cy),b=G(.5,cy),vg=q.createLinearGradient(a[0],a[1],b[0],b[1]);
- vg.addColorStop(0,'#03262d');vg.addColorStop(.5,'#49f4ff');vg.addColorStop(1,'#03262d');
- q.fillStyle=vg;q.fill(vis);q.lineWidth=Math.max(1.2,kk*.03);q.strokeStyle='#021014';q.stroke(vis);
+function paintSpiderMask(q,B,eo=1){   // 빨간 마스크 + 코를 중심으로 한 거미줄 + 큰 하얀 눈 (eo: 눈 렌즈가 열린 정도. 살짝 크게 떴다가 돌아옴)
+ const F=headFrame(B),P=pts=>pts.map(([a,b])=>F(a,b)),k=B.hw,G=headFit(F,.52,.86),kk=k*Math.max(...fitScale(.52,.86));
+ const head=new Path2D();smoothPath(head,pts2(G,[[-.5,0],[-.52,-.45],[-.32,-.78],[0,-.86],[.32,-.78],[.52,-.45],[.5,0],[.44,.42],[.24,.76],[0,.84],[-.24,.76],[-.44,.42]]));
+ const o=G(-.15,-.4),g=q.createRadialGradient(o[0],o[1],kk*.05,o[0],o[1],kk*1.1);g.addColorStop(0,'#ff5a5e');g.addColorStop(.45,'#d0161d');g.addColorStop(1,'#5a060a');q.fillStyle=g;q.fill(head);
+ q.save();q.clip(head);q.strokeStyle='rgba(15,0,3,.85)';q.lineWidth=1.2;webLines(q,F(0,.12),kk,16,[.1,.22,.36,.52,.7]);q.restore();
+ q.lineWidth=2;q.strokeStyle='#1a0306';q.stroke(head);
+ for(const sx of [-1,1]){const ce=F(sx*.24,-.06),gg=q.createLinearGradient(ce[0],ce[1]-k*.12,ce[0],ce[1]+k*.1);gg.addColorStop(0,'#ffffff');gg.addColorStop(1,'#c8d4e0');
+  polyPath(q,P([[sx*.07,-.02],[sx*.16,-.2],[sx*.38,-.15],[sx*.4,.02],[sx*.2,.07]].map(([x,y])=>[x,-.06+(y+.06)*eo])));q.fillStyle=gg;q.fill();q.lineWidth=k*.05;q.strokeStyle='#08080a';q.stroke()}
 }
 
 // ---------- 닥터 둠: 세 지구의 인커전 · 열쇠로 둠 프로토콜 ----------

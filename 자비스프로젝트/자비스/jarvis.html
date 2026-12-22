@@ -193,8 +193,9 @@ async function startVision(){
   try{handLM=await make(HandLandmarker,hOpt,'GPU')}catch{handLM=await make(HandLandmarker,hOpt,'CPU')}mark('hand');await breathe();
   try{faceDet=await make(FaceDetector,fOpt,'GPU')}catch{faceDet=await make(FaceDetector,fOpt,'CPU')}mark('face');await breathe();
   // 몸 자세 + 몸 모양(슈트를 입힐 자리)
-  const pOpt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},numPoses:1,outputSegmentationMasks:true,minPoseDetectionConfidence:.5,minTrackingConfidence:.5};
+  const pOpt={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task'},numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5};
   try{poseLM=await make(PoseLandmarker,pOpt,'GPU')}catch{try{poseLM=await make(PoseLandmarker,pOpt,'CPU')}catch(e){report('pose:fail')}}mark('pose');
+  startSegmenter(V);
   visTimes=VT.join(' ');idleStatus();report('vision:ready '+visTimes);
  }catch(e){console.error(e);report('vision:fail');setStatus('인식 엔진을 못 불러왔어요 (인터넷 연결 확인) · 음성은 사용 가능')}
 }
@@ -684,15 +685,39 @@ const suitC=document.createElement('canvas'),uq=suitC.getContext('2d');
 const maskC=document.createElement('canvas'),mq=maskC.getContext('2d');let maskData=null,maskStamp=0,maskDrawn=-1;
 let poseLM=null,pose=null,poseMask=null,poseMW=0,poseMH=0,poseN=0,body=null,testHands=null,testBody=false;
 let faceWait=0,suitOn=false,suitKind='iron',suitP=0,suitHold=null,chestHold=0,chestArmed=true,chestAway=0,nano=[];
+// 몸 모양 마스크: 셀카 분리 모델을 별도 작업 스레드(CPU)에서 돌림 → 화면은 안 끊김.
+// (예전엔 몸 자세 인식의 GPU 마스크를 썼는데 전부 0 으로 나와서 얼굴만 입혀졌음)
+let segW=null,segReady=false,segBusy=false,segLast=0;
+function startSegmenter(V){
+ const code=`let sg;onmessage=async e=>{const d=e.data;
+  if(d.V){try{const {FilesetResolver,ImageSegmenter}=await import(d.V+'/vision_bundle.mjs');
+    sg=await ImageSegmenter.createFromOptions(await FilesetResolver.forVisionTasks(d.V+'/wasm'),{baseOptions:{modelAssetPath:d.model,delegate:'CPU'},runningMode:'VIDEO',outputConfidenceMasks:true,outputCategoryMask:false});
+    postMessage({ready:true})}catch(x){postMessage({error:String(x)})}return}
+  try{sg.segmentForVideo(d.frame,d.t,r=>{const m=r.confidenceMasks[0],f=m.getAsFloat32Array().slice();postMessage({f,w:m.width,h:m.height},[f.buffer])})}
+  catch(x){postMessage({error:String(x)})}finally{d.frame.close()}}`;
+ const fail=why=>{segReady=false;report('seg:fail '+why.slice(0,120));setStatus('몸 모양 인식을 불러오지 못해서 몸통 슈트를 입힐 수 없어요 · 자비스를 껐다 켜 주세요')};
+ try{segW=new Worker(URL.createObjectURL(new Blob([code],{type:'text/javascript'})))}catch(e){fail(e.name);return}
+ segW.onmessage=e=>{const d=e.data;
+  if(d.ready){segReady=true;report('seg:ready');return}
+  segBusy=false;
+  if(d.error){fail(d.error);return}
+  if(suitP>0||suitOn){poseMask=d.f;poseMW=d.w;poseMH=d.h;maskStamp++}};
+ segW.onerror=e=>fail(e.message||'worker');
+ segW.postMessage({V,model:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'});
+}
+function segment(now){   // 슈트를 입는 동안만, 1초에 15번까지
+ if(!segReady||segBusy||testBody||!(suitP>0||suitOn)||now-segLast<66||video.readyState<2||!video.videoWidth)return;
+ segBusy=true;segLast=now;
+ createImageBitmap(video,{resizeWidth:320,resizeHeight:Math.round(320*video.videoHeight/video.videoWidth)}).then(frame=>segW.postMessage({frame,t:now},[frame])).catch(()=>{segBusy=false});
+}
 function trackPose(now){
+ segment(now);
  if(!poseLM||testBody||video.readyState<2)return;
  if(++poseN%((suitP>0||suitOn||hands.length)?2:10))return;   // 손이 보이거나 슈트를 입었을 때만 자주 확인
  try{poseLM.detectForVideo(video,now,res=>{
   const lm=res.landmarks&&res.landmarks[0];
   if(!lm){pose=null;return}
   pose=lm.map(p=>({x:p.x,y:p.y,v:p.visibility==null?1:p.visibility}));
-  const m=res.segmentationMasks&&res.segmentationMasks[0];
-  if(m&&(suitP>0||suitOn)){const f=m.getAsFloat32Array();poseMW=m.width;poseMH=m.height;if(!poseMask||poseMask.length!==f.length)poseMask=new Float32Array(f.length);poseMask.set(f);maskStamp++}
  })}catch(e){}
 }
 // 몸 좌표계 (셀카 화면 픽셀, 거울처럼 뒤집힘). L(a,b): 어깨 가운데에서 옆으로 a, 아래로 b (어깨 너비 단위)
@@ -737,9 +762,9 @@ function suitSound(kind){
 }
 function maskToCanvas(){   // 몸 모양(0~1)을 반 크기 그림으로 → 늘려 그리면 가장자리가 부드러움
  if(!poseMask||maskDrawn===maskStamp)return;maskDrawn=maskStamp;
- const w=poseMW>>1,h=poseMH>>1;if(!maskData||maskC.width!==w||maskC.height!==h){maskC.width=w;maskC.height=h;maskData=mq.createImageData(w,h)}
+ const k=poseMW>400?2:1,w=poseMW/k|0,h=poseMH/k|0;if(!maskData||maskC.width!==w||maskC.height!==h){maskC.width=w;maskC.height=h;maskData=mq.createImageData(w,h)}
  const d=maskData.data,f=poseMask,W2=poseMW;
- for(let y=0;y<h;y++){const row=(y*2)*W2;for(let x=0;x<w;x++){const v=f[row+x*2],o=(y*w+x)*4;d[o]=d[o+1]=d[o+2]=255;d[o+3]=v<.25?0:v>.6?255:(v-.25)*728}}   // 조금 넉넉하게: 몸 가장자리·머리카락까지 다 덮임
+ for(let y=0;y<h;y++){const row=(y*k)*W2;for(let x=0;x<w;x++){const v=f[row+x*k],o=(y*w+x)*4;d[o]=d[o+1]=d[o+2]=255;d[o+3]=v<.25?0:v>.6?255:(v-.25)*728}}   // 조금 넉넉하게: 몸 가장자리·머리카락까지 다 덮임
  mq.putImageData(maskData,0,0);
 }
 function maskAt(x,y,W,H){if(!poseMask)return 0;const rx=Math.max(0,Math.min(poseMW-1,((W-x)/W*poseMW)|0)),ry=Math.max(0,Math.min(poseMH-1,(y/H*poseMH)|0));return poseMask[ry*poseMW+rx]}

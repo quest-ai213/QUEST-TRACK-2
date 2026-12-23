@@ -5,6 +5,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
 const { spawn, execFile } = require('child_process');
 
 const PORT = 7777;
@@ -189,6 +190,16 @@ const server = http.createServer((req, res) => {
     try { if (!res.headersSent) send(res, 500, 'text/plain', 'error'); else res.end(); } catch {}
   });
 });
+// 화면의 계기판에 보여 줄 컴퓨터 상태 (숫자만. 이름·경로 같은 것은 안 보냄)
+let cpuPrev = null;
+function sysStats() {
+  const sum = os.cpus().reduce((a, c) => { const t = c.times; a.idle += t.idle; a.all += t.user + t.nice + t.sys + t.idle + t.irq; return a; }, { idle: 0, all: 0 });
+  const d = cpuPrev ? sum.all - cpuPrev.all : 0, cpu = d > 0 ? Math.round(100 * (1 - (sum.idle - cpuPrev.idle) / d)) : null;
+  cpuPrev = sum;
+  let disk = null;
+  try { const f = fs.statfsSync(__dirname); disk = { total: f.blocks * f.bsize, free: f.bavail * f.bsize }; } catch {}
+  return { cpu, cores: os.cpus().length, mem: { total: os.totalmem(), free: os.freemem() }, disk, up: Math.round(os.uptime()) };
+}
 async function handle(req, res) {
   let url, q;
   try { ({ pathname: url, searchParams: q } = new URL(req.url, 'http://x')); } catch { return send(res, 400, 'text/plain', 'bad url'); }
@@ -203,6 +214,8 @@ async function handle(req, res) {
     clients.add(res); req.on('close', () => clients.delete(res)); res.on('error', () => clients.delete(res));
     return;
   }
+
+  if (req.method === 'GET' && url === '/sys') return req.headers['x-jarvis-token'] === TOKEN ? json(res, sysStats()) : send(res, 403, 'text/plain', 'no');
 
   // 런처만 부를 수 있는 것
   if (['/launch', '/pause', '/close', '/suit'].includes(url)) {

@@ -4,6 +4,8 @@
 :root{--inset:0px;--glow:#00d9ff;--txt:#bff8ff;--accent:#7ff3ff} /* --inset: 작업표시줄 높이만큼 글자를 위로 올림 */
 body.spider{--glow:#ff2440;--txt:#ffd9dd;--accent:#ff8a96}
 body.dash #top{opacity:0}   /* 계기판 화면은 제목을 스스로 그림 */
+body.mirror #selfie{opacity:0;box-shadow:none;border-color:transparent}
+body.dash:not(.mirror) #selfie:not(.bay){left:50%;bottom:36%;transform:translateX(-50%)}   /* 거울을 끄면 셀카 창은 빈 가운데로 */
 body.doom{--glow:#3cff7a;--txt:#d8ffe2;--accent:#7dff9e}
 body.thanos{--glow:#b46bff;--txt:#f0e0ff;--accent:#d9a8ff}
 html,body{background:#010814;overflow:hidden;height:100%;font-family:"Segoe UI","Malgun Gothic",sans-serif;color:var(--txt);user-select:none}
@@ -135,7 +137,7 @@ function explode(){
  for(let i=0;i<4;i++)waves.push({x:core.x,y:core.y,r:20,v:22-i*4,a:1-i*.15,w:6-i});
 }
 function reform(){
- core.mode='reform';core.x=HX;core.y=HY;core.s=.05;core.vs=0;core.alpha=0;core.boost=0;core.t=FT;tone(300,1.2,'sine',.12,1200);
+ core.mode='reform';[core.x,core.y]=home();core.s=.05;core.vs=0;core.alpha=0;core.boost=0;core.t=FT;tone(300,1.2,'sine',.12,1200);
  for(let i=0;i<500;i++){const a=Math.random()*tau,d=600+Math.random()*700;parts.push({x:HX+Math.cos(a)*d,y:HY+Math.sin(a)*d,tx:HX+Math.cos(a)*Math.random()*200,ty:HY+Math.sin(a)*Math.random()*200,life:1,decay:0,r:1+Math.random()*2.5,col:i%4?cyan:ice,home:true,delay:Math.random()*.5})}
 }
 
@@ -219,7 +221,7 @@ function track(){
  if(!hands.length&&suitP===0&&now-lastHandSeen>1500&&(++idleSkip&1))return;   // 손이 1.5초 넘게 안 보이고 슈트도 안 입었으면 장면 2장에 1번만 인식 (평소엔 가볍게, 손을 들면 바로 원래대로)
  const vw=video.videoWidth,vh=video.videoHeight;
  // 카메라 좌표 -> 화면 좌표 (거울처럼 좌우 반전, 가장자리까지 손이 닿도록 살짝 확대)
- const map=(p)=>toDesign(((1-p.x)-.1)/.8*W,(p.y-.08)/.78*H);
+ const map=(p)=>toDesign(...camToScreen(1-p.x,p.y));
  const res=handLM.detectForVideo(video,now),hd=res.handedness||res.handednesses||[];
  const next=(res.landmarks||[]).map((lm,i)=>{
   const pts=lm.map(p=>{const q=map(p);q.push(p.z||0);return q});   // [x, y, 깊이]
@@ -321,7 +323,7 @@ function coreStep(now){
  core.boost*=.9986;
  if(core.mode==='snap'){core.x+=(HX-core.x)*.15;core.y+=(HY-core.y)*.15;core.s+=(1-core.s)*.15;return}
  if(core.mode==='boom'){if(now-boomAt>2600)reform();return}
- if(core.mode==='reform'){const k=Math.min(1,(now-core.t)/1500);core.alpha=k;core.s=k<1?.05+.95*(1-Math.pow(1-k,3))+Math.sin(k*9)*.06*(1-k):1;if(k>=1){core.mode='home';core.s=1}return}
+ if(core.mode==='reform'){const k=Math.min(1,(now-core.t)/1500);core.alpha=k;const hs=home()[2];core.s=hs*(k<1?.05+.95*(1-Math.pow(1-k,3))+Math.sin(k*9)*.06*(1-k):1);if(k>=1){core.mode='home';core.s=hs}return}
  const held=hands.filter(h=>h.grab==='main'),B=1+core.boost;
  if(held.length>=2){   // 두 손으로 잡으면 늘이고 줄이기 (이제 터지지 않음)
   const [a,b]=held,d=Math.hypot(a.x-b.x,a.y-b.y);
@@ -335,8 +337,8 @@ function coreStep(now){
   const ts=Math.max(.6,Math.min(1.3,h.size/110))*B;core.s+=(ts-core.s)*.2;return;
  }
  // 놓으면 용수철처럼 제자리로 (합친 만큼 조금 더 커져 있다가 천천히 원래대로)
- core.mode='home';
- core.vx=(core.vx+(HX-core.x)*.06)*.82;core.vy=(core.vy+(HY-core.y)*.06)*.82;core.vs=(core.vs+(B-core.s)*.08)*.8;
+ core.mode='home';const [hx,hy,hs]=home();
+ core.vx=(core.vx+(hx-core.x)*.06)*.82;core.vy=(core.vy+(hy-core.y)*.06)*.82;core.vs=(core.vs+(B*hs-core.s)*.08)*.8;
  core.x+=core.vx;core.y+=core.vy;core.s+=core.vs;
 }
 
@@ -346,7 +348,7 @@ let suit=SUITS.includes(localStorage.getItem('jarvis-suit'))?localStorage.getIte
 const $top=document.getElementById('top'),$help=document.getElementById('help'),btns=[...document.querySelectorAll('#suits button')];
 const TOPS={iron:'J.A.R.V.I.S. · ONLINE',spider:'K.A.R.E.N. · SPIDER-SUIT ONLINE',doom:'VON DOOM · LATVERIA PROTOCOL',thanos:'THANOS · INFINITY GAUNTLET'};
 const HELP={
- iron:'주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>셀카 속 가슴에 손을 1초 대기 = 나노 슈트 입기·벗기<br>슈트를 입으면 손에도 나노 장갑 · 손바닥 리펄서<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
+ iron:'주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>가슴에 손을 1초 대기 = 나노 슈트 입기·벗기<br>"자비스, 거울 꺼" · V 키 = 내 모습 배경 끄기<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  spider:'검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄에 걸린 코어는 손으로 끌려옴<br>손 모양을 풀면 거미줄을 놓음 (휙 던지기)<br>셀카 속 가슴에 손을 1초 대기 = 스파이더 슈트 입기·벗기<br>"캐런?" 라고 부르기 · 오른쪽 버튼 = 모드',
  doom:'손에 든 열쇠 끝을 가운데 열쇠구멍에 넣기<br>손목을 돌려서 열쇠 돌리기 = 둠 프로토콜<br>셀카 속 가슴에 손을 1초 대기 = 녹색 갑주 입기·벗기<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  thanos:'왼손 = 인피니티 건틀렛<br>엄지·중지 튕기기 = 핑거 스냅<br>코어 절반과 영웅들이 재가 되어 사라짐<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드'};
@@ -899,6 +901,8 @@ function drawSelfie(now,dt){
  if(B&&suit!=='thanos'&&suitP<1&&!suitOn){const [x,y]=B.chest,r=B.sw*.15,col=suit==='spider'?'#ff4d5e':suit==='doom'?'#6dffab':'#7ff3ff';
   sq.globalAlpha=.35+.25*Math.sin(now/300);sq.strokeStyle=col;sq.lineWidth=2;sq.beginPath();sq.arc(x,y,r,0,tau);sq.stroke();
   if(chestHold>0){sq.globalAlpha=1;sq.lineWidth=5;sq.beginPath();sq.arc(x,y,r*1.35,-Math.PI/2,-Math.PI/2+tau*Math.min(1,chestHold/.75));sq.stroke()}}
+ const mir=mirrored();document.body.classList.toggle('mirror',mir);
+ if(mir){sq.globalAlpha=1;return}
  if(suitOn&&suitP>0&&suitP<1){const w=vw-28,y=38;sq.globalAlpha=.9;sq.fillStyle='rgba(0,0,0,.5)';sq.fillRect(14,y,w,6);sq.fillStyle=suitKind==='iron'?'#ffc46e':suitKind==='doom'?'#3cff7a':'#ff4d5e';sq.fillRect(14,y,w*suitP,6);
   sq.font='600 13px "Segoe UI","Malgun Gothic"';sq.fillStyle='#ffffff';sq.shadowColor='#000';sq.shadowBlur=4;
   sq.fillText(suitStage,14,y+24);sq.shadowBlur=0}
@@ -1748,61 +1752,112 @@ function hline(q,pts,col=HC.line,w=1,nodes=true){q.strokeStyle=col;q.lineWidth=w
 function hring(q,x,y,r,a0,a1,col,w,alpha=1){q.globalAlpha=alpha;q.strokeStyle=col;q.lineWidth=w;q.beginPath();q.arc(x,y,r,a0,a1);q.stroke();q.globalAlpha=1}
 function hticks(q,x,y,r,n,len,col,a0=0,arc=tau,w=1){q.strokeStyle=col;q.lineWidth=w;q.beginPath();for(let i=0;i<n;i++){const a=a0+arc*i/(arc<tau?n-1:n),c=Math.cos(a),sn=Math.sin(a);q.moveTo(x+c*r,y+sn*r);q.lineTo(x+c*(r+len),y+sn*(r+len))}q.stroke()}
 function htext(q,s,x,y,size,col=HC.txt,align='center',weight=400){q.fillStyle=col;q.font=`${weight} ${size}px "Segoe UI","Malgun Gothic"`;q.textAlign=align;q.textBaseline='middle';q.fillText(s,x,y)}
-function hpanel(q,x,y,w,h){const k=16;q.beginPath();q.moveTo(x,y);q.lineTo(x+w-k,y);q.lineTo(x+w,y+k);q.lineTo(x+w,y+h);q.lineTo(x+k,y+h);q.lineTo(x,y+h-k);q.closePath();q.fillStyle='rgba(6,28,36,.84)';q.fill();q.strokeStyle=HC.line;q.lineWidth=1;q.stroke()}
-const RINGS=[[132,'CPU'],[303,'RAM'],[474,'DISK']],CMDS=['"자비스, 계산기 열어"','"자비스, 메모장 열어"','"자비스, 한국어로 말해줘"'];
-function hudStatic(q,f,d){   // 안 움직이는 부분은 한 번만 그려 둠
- q.setTransform(dpr,0,0,dpr,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.fillStyle=HC.bg;q.fillRect(0,0,W,H);
- const cx=OX+HX*S,cy=OY+HY*S,g=q.createRadialGradient(cx,cy,0,cx,cy,620*S);g.addColorStop(0,'rgba(0,120,140,.3)');g.addColorStop(.55,'rgba(0,70,95,.12)');g.addColorStop(1,'rgba(0,40,60,0)');q.fillStyle=g;q.fillRect(0,0,W,H);
- q.fillStyle='rgba(30,120,140,.35)';for(let x=12;x<W;x+=34)for(let y=12;y<H;y+=34)q.fillRect(x,y,1.3,1.3);
- // 위: 이번 달 날짜 띠
- hset(q,f,f.C);const days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
- hline(q,[[40,52],[500,52],[516,62],[1140,62],[1156,52],[1500,52]]);
- for(let i=0;i<days;i++){const x=76+45*i,today=i+1===d.getDate();if(today){q.fillStyle=HC.hi;q.fillRect(x-16,18,32,24)}htext(q,String(i+1),x,30,15,today?HC.bg:HC.sub,'center',today?700:400);q.fillStyle=HC.line;q.fillRect(x+22,25,1,10)}
- // 왼쪽: 원형 계기의 바탕
+// 배경에 내 모습(거울)을 깔고 그 위에 투명한 파란 유리판이 떠 있는 화면 (참고: 영화 속 AR 작업대 느낌)
+const HOME=[392,430,.6],home=()=>suit==='iron'?HOME:[HX,HY,1];   // 아이언맨 화면에서는 코어(지구본)가 왼쪽에 자리 잡음
+let mirrorOn=localStorage.getItem('jarvis-mirror')!=='0';
+const mirrored=()=>suit==='iron'&&mirrorOn&&selfie.style.display!=='none'&&video.readyState>=2&&selfie.width>0;
+function setMirror(on){mirrorOn=on;localStorage.setItem('jarvis-mirror',on?'1':'0')}
+function mirRect(){   // 화면을 채우려고 카메라 그림에서 잘라 쓰는 부분 (비율은 그대로)
+ const vw=video.videoWidth||640,vh=video.videoHeight||480;let sw=vw*.92,sh=sw*H/W;if(sh>vh*.96){sh=vh*.96;sw=sh*W/H}
+ return [(vw-sw)/2,(vh-sh)*.35,sw,sh,vw,vh]}
+function camToScreen(mx,my){   // 거울처럼 뒤집은 카메라 좌표(0~1) → 화면 좌표. 거울 배경이면 손이 배경의 내 손과 겹침
+ if(!mirrored())return [(mx-.1)/.8*W,(my-.08)/.78*H];
+ const [sx,sy,sw,sh,vw,vh]=mirRect();return [(mx*vw-sx)/sw*W,(my*vh-sy)/sh*H]}
+const BL={line:'#4d9fd8',hi:'#7fe0ff',txt:'#eaf8ff',sub:'#a9d4f2',green:'#66ffc4'};
+function glass(q,path,x,y,w,h,grid=true){   // 빛나는 가장자리 + 모눈이 비치는 유리판
+ q.save();path();const g=q.createLinearGradient(x,y,x+w*.4,y+h);g.addColorStop(0,'rgba(48,130,215,.40)');g.addColorStop(.5,'rgba(10,52,104,.46)');g.addColorStop(1,'rgba(22,92,170,.34)');q.fillStyle=g;q.fill();
+ if(grid){q.clip();q.strokeStyle='rgba(150,215,255,.11)';q.lineWidth=1;q.beginPath();for(let i=x-20;i<x+w+20;i+=16){q.moveTo(i,y-20);q.lineTo(i,y+h+20)}for(let j=y-20;j<y+h+20;j+=16){q.moveTo(x-20,j);q.lineTo(x+w+20,j)}q.stroke()}
+ q.restore();path();q.strokeStyle='rgba(90,185,255,.18)';q.lineWidth=7;q.stroke();q.strokeStyle='rgba(150,220,255,.8)';q.lineWidth=1.2;q.stroke()}
+function slab(q,x,y,w,h,b=14){glass(q,()=>{q.beginPath();q.moveTo(x+18,y);q.quadraticCurveTo(x+w/2,y-b,x+w-18,y);q.quadraticCurveTo(x+w,y,x+w,y+18);q.quadraticCurveTo(x+w+b*.6,y+h/2,x+w,y+h-18);
+  q.quadraticCurveTo(x+w,y+h,x+w-18,y+h);q.quadraticCurveTo(x+w/2,y+h+b,x+18,y+h);q.quadraticCurveTo(x,y+h,x,y+h-18);q.quadraticCurveTo(x-b*.6,y+h/2,x,y+18);q.quadraticCurveTo(x,y,x+18,y);q.closePath()},x,y,w,h)}
+function disc(q,x,y,r){glass(q,()=>{q.beginPath();q.arc(x,y,r,0,tau)},x-r,y-r,r*2,r*2);
+ q.strokeStyle='rgba(150,215,255,.28)';q.lineWidth=1;for(const k of [.72,.45]){q.beginPath();q.arc(x,y,r*k,0,tau);q.stroke()}}
+function hexIcon(q,x,y,r,col=BL.green,a=.75){q.globalAlpha=a;q.strokeStyle=col;q.lineWidth=1.2;q.beginPath();for(let i=0;i<=6;i++){const an=i*tau/6;i?q.lineTo(x+Math.cos(an)*r,y+Math.sin(an)*r):q.moveTo(x+r,y)}q.stroke();
+ q.beginPath();q.arc(x,y,r*.42,0,tau);q.stroke();q.fillStyle=col;q.fillRect(x-1.5,y-1.5,3,3);q.globalAlpha=1}
+const RINGS=[[122,'CPU'],[268,'RAM'],[414,'DISK']],CMDS=['"자비스, 계산기 열어"','"자비스, 메모장 열어"','"자비스, 한국어로 말해줘"','"자비스, 거울 꺼"'];
+function hudStatic(q,f){   // 안 움직이는 유리판은 투명한 층에 한 번만 그려 둠
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,hudC.width,hudC.height);q.setTransform(dpr,0,0,dpr,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';
+ const v=q.createRadialGradient(W*.5,H*.45,H*.2,W*.5,H*.5,W*.66);v.addColorStop(0,'rgba(2,14,32,.18)');v.addColorStop(.6,'rgba(2,12,30,.42)');v.addColorStop(1,'rgba(1,6,18,.86)');q.fillStyle=v;q.fillRect(0,0,W,H);
+ // 왼쪽: 시계 판 · 컴퓨터 상태 판 · 가장자리 장식
  hset(q,f,f.L);
- hline(q,[[40,318],[210,318],[226,334],[520,334],[576,390],[660,390]]);hline(q,[[40,540],[180,540],[196,524],[262,524]],HC.line,1,false);
- for(const [x,y,r] of [[153,219,85],[387,213,94]]){hring(q,x,y,r,0,tau,HC.line,1);hticks(q,x,y,r+5,60,4,HC.line)}
- for(const [x] of RINGS){hring(q,x,411,56,.75*Math.PI,2.25*Math.PI,HC.line,8,.7);hring(q,x,411,68,0,tau,HC.line,1);hticks(q,x,411,70,36,5,HC.line)}
- // 오른쪽: 음성 명령 · 마이크
+ slab(q,34,42,306,226);slab(q,34,662,462,232);
+ for(const [x] of RINGS){disc(q,x,764,60);hring(q,x,764,52,.75*Math.PI,2.25*Math.PI,'rgba(120,190,240,.3)',8)}
+ glass(q,()=>{q.beginPath();q.moveTo(0,318);q.quadraticCurveTo(96,350,92,470);q.quadraticCurveTo(96,590,0,628);q.closePath()},0,318,96,310);
+ for(const [x,y,r] of [[30,380,13],[58,426,9],[28,470,16],[60,520,9],[32,566,12]])hexIcon(q,x,y,r);
+ // 오른쪽: 둥근 마이크 판 · 음성 명령 판 · 파형 판
  hset(q,f,f.R);
- hpanel(q,1294,160,186,298);htext(q,'VOICE COMMAND',1310,184,12,HC.sub,'left',600);
- CMDS.forEach((s,i)=>{const y=236+i*72;hline(q,[[1310,y-26],[1464,y-26]],HC.line,1,false);htext(q,s,1310,y+6,14,HC.txt,'left')});
- hpanel(q,1294,495,186,118);htext(q,'MIC LEVEL',1310,603,11,HC.sub,'left',600);
- hline(q,[[1290,132],[1452,132],[1468,148],[1480,148]]);
+ glass(q,()=>{q.beginPath();q.ellipse(1340,196,168,156,-.18,0,tau)},1172,40,336,312);
+ slab(q,1196,388,306,262);htext(q,'VOICE COMMAND',1222,416,12,BL.hi,'left',700);
+ CMDS.forEach((s,i)=>{const y=456+i*48;hexIcon(q,1232,y,9);htext(q,s,1250,y,14,BL.txt,'left')});
+ slab(q,1262,678,240,118,10);htext(q,'SIGNAL',1282,696,11,BL.sub,'left',700);
+ for(const [x,y,r] of [[1184,676,11],[1216,708,7],[1188,742,9]])hexIcon(q,x,y,r);
+ // 가운데 위: 안내 띠, 가운데 아래: 반원 레이더
+ hset(q,f,f.C);
+ glass(q,()=>{q.beginPath();q.moveTo(566,0);q.lineTo(1106,0);q.quadraticCurveTo(1088,54,1040,62);q.quadraticCurveTo(836,78,632,62);q.quadraticCurveTo(584,54,566,0);q.closePath()},566,0,540,72);
+ disc(q,836,1010,168);
+ q.setTransform(1,0,0,1,0,0);
 }
+let globeDots=null;
+function holoGlobe(x,y,r,t,al){   // 코어 = 손으로 잡을 수 있는 파란 지구본
+ if(!globeDots){globeDots=[];for(let i=0;i<1500&&globeDots.length<520;i++){const lat=Math.asin(vh2(i,7)),lon=vh2(i,91)*Math.PI;if(vn2(lon*1.7+9,lat*2.6+4)>.08)globeDots.push([lat,lon])}}
+ c.globalCompositeOperation='source-over';c.globalAlpha=al;
+ const g=c.createRadialGradient(x-r*.35,y-r*.35,r*.05,x,y,r);g.addColorStop(0,'rgba(130,215,255,.78)');g.addColorStop(.55,'rgba(34,120,220,.62)');g.addColorStop(.92,'rgba(20,80,180,.55)');g.addColorStop(1,'rgba(150,225,255,.85)');
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
+ c.strokeStyle='rgba(190,235,255,.35)';c.lineWidth=1;c.beginPath();
+ for(const d of [-60,-30,0,30,60]){const a=d*Math.PI/180,rx=r*Math.cos(a),yy=y+r*Math.sin(a);c.moveTo(x+rx,yy);c.ellipse(x,yy,rx,rx*.16,0,0,tau)}
+ for(let i=0;i<6;i++){const rx=Math.abs(Math.cos(t*.35+i*Math.PI/6))*r;c.moveTo(x+rx,y);c.ellipse(x,y,rx,r,0,0,tau)}c.stroke();
+ c.fillStyle='#dff6ff';const k=Math.max(1.4,r*.018);
+ for(const [lat,lon] of globeDots){const l=lon+t*.35,z=Math.cos(lat)*Math.cos(l);if(z<=0)continue;c.globalAlpha=al*(.25+.7*z);c.fillRect(x+r*Math.cos(lat)*Math.sin(l)-k/2,y+r*Math.sin(lat)-k/2,k,k)}
+ c.globalAlpha=al;c.strokeStyle='rgba(170,230,255,.9)';c.lineWidth=2;c.beginPath();c.arc(x,y,r,0,tau);c.stroke();c.globalAlpha=1}
 function drawDash(q,now,t){
- const d=new Date(),f=hudFit(),key=[cv.width,cv.height,d.getMonth(),d.getDate()].join();
- if(key!==hudKey){hudKey=key;hudC.width=cv.width;hudC.height=cv.height;hudStatic(hq,f,d)}
- q.save();q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.drawImage(hudC,0,0);
- hset(q,f,f.L);htext(q,'J.A.R.V.I.S.',64,94,30,HC.txt,'left',300);htext(q,'ONLINE',248,97,12,HC.hi,'left',600);
- // 날짜 · 시계
- hring(q,153,219,85,t*.25,t*.25+tau/4,HC.hi,3);hring(q,153,219,76,-t*.15,-t*.15+tau*.7,HC.line,6);
- htext(q,String(d.getDate()),153,214,46,HC.txt,'center',300);htext(q,`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`,153,175,13,HC.sub);htext(q,'일월화수목금토'[d.getDay()]+'요일',153,256,14,HC.sub);
- const sec=d.getSeconds()+d.getMilliseconds()/1000;
- hring(q,387,213,94,-t*.4,-t*.4+tau/5,HC.hi,3);hring(q,387,213,82,-Math.PI/2,-Math.PI/2+tau*sec/60,HC.hi,6,.85);
- htext(q,`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,387,213,38,HC.txt,'center',300);htext(q,'LOCAL TIME',387,250,11,HC.sub);
+ const d=new Date(),f=hudFit(),key=[cv.width,cv.height].join(),mir=mirrored();
+ if(key!==hudKey){hudKey=key;hudC.width=cv.width;hudC.height=cv.height;hudStatic(hq,f)}
+ q.save();q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';
+ if(mir){const [sx,sy,sw,sh]=mirRect();q.drawImage(selfie,sx,sy,sw,sh,0,0,cv.width,cv.height)}   // 슈트를 입으면 배경의 내 모습에도 입혀짐
+ else{const g=q.createRadialGradient(cv.width*.5,cv.height*.45,0,cv.width*.5,cv.height*.5,cv.width*.6);g.addColorStop(0,'#0c3458');g.addColorStop(1,'#020a18');q.fillStyle=g;q.fillRect(0,0,cv.width,cv.height)}
+ q.drawImage(hudC,0,0);
+ // 시계 판
+ hset(q,f,f.L);htext(q,'J.A.R.V.I.S.',58,74,24,BL.txt,'left',300);htext(q,'ONLINE',210,77,11,BL.green,'left',700);
+ htext(q,`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`,54,136,66,BL.txt,'left',200);
+ htext(q,String(d.getSeconds()).padStart(2,'0'),212,150,18,BL.hi,'left',300);
+ htext(q,`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}  ${'일월화수목금토'[d.getDay()]}요일`,58,190,16,BL.sub,'left');
+ const up=sys?sys.up:null;
+ htext(q,'UPTIME',58,228,10,BL.sub,'left',700);htext(q,up==null?'—':`${Math.floor(up/86400)}일 ${String(Math.floor(up/3600)%24).padStart(2,'0')}:${String(Math.floor(up/60)%60).padStart(2,'0')}`,108,228,14,BL.txt,'left');
+ if(batt){htext(q,'BATTERY',206,228,10,BL.sub,'left',700);htext(q,Math.round(batt.level*100)+'%'+(batt.charging?' ⚡':''),264,228,14,batt.level<.2&&!batt.charging?HC.warn:BL.txt,'left')}
  // CPU · 메모리 · 디스크
  const gb=n=>Math.round(n/1073741824),mem=sys&&sys.mem,disk=sys&&sys.disk;
  const vals=[[sys&&sys.cpu!=null?sys.cpu/100:null,sys?sys.cores+' 코어':''],[mem?1-mem.free/mem.total:null,mem?`${gb(mem.total-mem.free)} / ${gb(mem.total)} GB`:''],[disk?1-disk.free/disk.total:null,disk?`여유 ${gb(disk.free)} GB`:'']];
- RINGS.forEach(([x,name],i)=>{const [v,note]=vals[i],col=v>.85?HC.warn:HC.hi;
-  if(v!=null)hring(q,x,411,56,.75*Math.PI,.75*Math.PI+1.5*Math.PI*Math.max(.01,v),col,8);
-  htext(q,v==null?'—':Math.round(v*100)+'%',x,405,24,HC.txt,'center',300);htext(q,name,x,429,11,HC.sub,'center',600);htext(q,note,x,493,12,HC.sub)});
- const up=sys?sys.up:null;
- htext(q,'UPTIME',66,562,11,HC.sub,'left',600);htext(q,up==null?'—':`${Math.floor(up/86400)}일 ${String(Math.floor(up/3600)%24).padStart(2,'0')}:${String(Math.floor(up/60)%60).padStart(2,'0')}`,128,562,16,HC.txt,'left');
- if(batt){htext(q,'BATTERY',302,562,11,HC.sub,'left',600);htext(q,Math.round(batt.level*100)+'%'+(batt.charging?' ⚡':''),372,562,16,batt.level<.2&&!batt.charging?HC.warn:HC.txt,'left')}
- // 마이크 크기 (1초에 20번 기록)
+ RINGS.forEach(([x,name],i)=>{const [v,note]=vals[i],col=v>.85?HC.warn:BL.hi;
+  hring(q,x,764,66,t*(i%2?-.5:.4)+i,t*(i%2?-.5:.4)+i+1.1,BL.hi,2,.8);
+  if(v!=null)hring(q,x,764,52,.75*Math.PI,.75*Math.PI+1.5*Math.PI*Math.max(.01,v),col,8);
+  htext(q,v==null?'—':Math.round(v*100)+'%',x,758,22,BL.txt,'center',300);htext(q,name,x,782,10,BL.sub,'center',700);htext(q,note,x,856,12,BL.sub)});
+ htext(q,'SYSTEM STATUS',58,688,11,BL.hi,'left',700);
+ // 둥근 마이크 판: 목소리에 따라 뻗는 막대
  if(now-waveT>50){waveT=now;wave48.push(Math.max(0,micRaw));wave48.shift()}
- hset(q,f,f.R);q.fillStyle=HC.hi;wave48.forEach((v,i)=>{const h=2+v*60;q.globalAlpha=.35+.65*i/48;q.fillRect(1310+i*3.2,585-h,2,h)});q.globalAlpha=1;
- if(micRaw<0)htext(q,'OFF',1464,603,11,HC.warn,'right',600);
+ hset(q,f,f.R);const mx=1340,my=196;
+ q.strokeStyle=BL.hi;q.lineWidth=3;q.beginPath();for(let i=0;i<48;i++){const a=i*tau/48-Math.PI/2,l=4+wave48[i]*46;q.moveTo(mx+Math.cos(a)*74,my+Math.sin(a)*74);q.lineTo(mx+Math.cos(a)*(74+l),my+Math.sin(a)*(74+l))}q.stroke();
+ hring(q,mx,my,66,0,tau,BL.line,1);hring(q,mx,my,56,t*.8,t*.8+2,BL.hi,5,.8);hring(q,mx,my,56,t*.8+Math.PI,t*.8+Math.PI+2,BL.hi,5,.8);
+ hring(q,mx,my,136,-t*.2,-t*.2+1.2,BL.hi,2,.7);hring(q,mx,my,136,-t*.2+3.3,-t*.2+3.9,BL.hi,2,.7);
+ htext(q,micRaw<0?'MIC OFF':'MIC',mx,my,13,micRaw<0?HC.warn:BL.txt,'center',700);
+ q.fillStyle=BL.hi;wave48.forEach((v,i)=>{const h=2+v*60;q.globalAlpha=.35+.65*i/48;q.fillRect(1282+i*4.2,752-h/2,2.4,h)});q.globalAlpha=1;
+ // 가운데 위 안내 띠: 거울 배경에서는 셀카 창의 글자를 여기서 보여 줌
+ hset(q,f,f.C);
+ const on=suitP>0;
+ htext(q,on?`MARK 50 · NANOTECH ${Math.round(suitP*100)}%`:mir?(body?'가슴에 손을 1초 대 보세요':'몸이 보이게 앉아 주세요'):'J.A.R.V.I.S. HOLOGRAM INTERFACE',836,24,15,BL.txt,'center',600);
+ if(on&&suitP<1){q.fillStyle='rgba(0,0,0,.45)';q.fillRect(676,42,320,5);q.fillStyle='#ffc46e';q.fillRect(676,42,320*suitP,5);htext(q,suitStage,836,58,11,BL.sub)}
+ else htext(q,on?'HUD ONLINE':'',836,48,11,BL.green);
+ for(let i=0;i<3;i++){const a=Math.PI+((t*.35+i/3)%1)*Math.PI;hring(q,836,1010,150-i*22,a-.35,a+.35,BL.hi,3,.75)}
  q.restore();
 }
-function dashRings(t,gone){   // 가운데 코어를 둘러싼 고리 (코어가 자리를 뜨면 어두워짐)
- c.globalCompositeOperation='source-over';const k=1-.7*gone;
- hring(c,HX,HY,278,0,tau,HC.line,1.5,k);
- for(let i=0;i<3;i++){const a=t*9*Math.PI/180+i*tau/3;hring(c,HX,HY,289,a,a+48*Math.PI/180,HC.hi,7,.85*k)}
- c.globalAlpha=.75*k;hticks(c,HX,HY,306,120,4,HC.sub);hticks(c,HX,HY,304,12,10,HC.hi,0,tau,2);c.globalAlpha=1;
- for(let i=0;i<4;i++){const a=-t*6*Math.PI/180+i*tau/4;const off=Math.acos(Math.min(1,Math.abs(Math.sin(a+.2))));hring(c,HX,HY,319,a,a+23*Math.PI/180,HC.hi,2,.7*k*cl01((off-.45)*3))}
- c.globalAlpha=1;
+function dashRings(t,gone){   // 지구본을 둘러싼 겹겹의 유리 고리 (코어가 자리를 뜨면 어두워짐)
+ c.globalCompositeOperation='source-over';const k=1-.65*gone,[x,y]=HOME;c.save();c.translate(x,y);c.scale(.9,.9);c.translate(-x,-y);   // 옆의 판을 덜 가리게 살짝 작게
+ hring(c,x,y,210,0,tau,'rgba(150,205,245,.16)',34,k);hring(c,x,y,192,0,tau,BL.hi,1,.8*k);hring(c,x,y,228,0,tau,BL.hi,1.2,.8*k);
+ hring(c,x,y,252,0,tau,'rgba(150,205,245,.10)',16,k);hring(c,x,y,272,0,tau,BL.line,1,.7*k);
+ c.globalAlpha=.6*k;hticks(c,x,y,232,96,6,BL.sub);c.globalAlpha=1;
+ for(let i=0;i<3;i++){const a=t*.22+i*tau/3;hring(c,x,y,210,a,a+.55,'rgba(190,230,255,.55)',26,.7*k)}
+ for(let i=0;i<4;i++){const a=-t*.16+i*tau/4;hring(c,x,y,252,a,a+.4,BL.hi,4,.8*k)}
+ for(let i=0;i<6;i++){const a=t*.09+i*tau/6;hexIcon(c,x+Math.cos(a)*272,y+Math.sin(a)*272,7,BL.green,.7*k)}
+ c.globalAlpha=1;c.restore();
 }
 
 // ---------- 매 프레임 그리기 ----------
@@ -1827,7 +1882,7 @@ function draw(now){
  if(dash){drawDash(c,now,t);c.setTransform(S*dpr,0,0,S*dpr,TX*dpr,TY*dpr)}
  else if(bg.complete)c.drawImage(bg,0,0,DW,DH);
  // 코어가 자리를 떠나면 빈 자리를 어둡게
- const away=Math.hypot(core.x-HX,core.y-HY),gone=['boom','reform','snap'].includes(core.mode)?1:Math.min(1,Math.max(away/40,Math.abs(1-core.s)*4));
+ const [hx,hy,hs]=home(),away=Math.hypot(core.x-hx,core.y-hy),gone=['boom','reform','snap'].includes(core.mode)?1:Math.min(1,Math.max(away/40,Math.abs(hs-core.s)*4));
  if(!dash&&gone>0.01){c.globalAlpha=gone;const g=c.createRadialGradient(HX,HY,CORE_R-30,HX,HY,CORE_R+22);g.addColorStop(0,'#020a16');g.addColorStop(1,'#020a1600');c.fillStyle=g;c.beginPath();c.arc(HX,HY,CORE_R+22,0,tau);c.fill();
   c.setLineDash([4,10]);arc(HX,HY,CORE_R-6,a,tau,cyan,1,.35*gone);c.setLineDash([])}
  // 핑거 스냅 중이면 코어 왼쪽 반구가 재가 되어 사라진 만큼 잘라서 그림
@@ -1835,9 +1890,10 @@ function draw(now){
  if(clipX!==null){c.save();c.beginPath();c.rect(clipX,0,DW,DH);c.clip()}
  if(dash)dashRings(t,gone);
  c.globalCompositeOperation='source-over';
- if(coreImg&&(dash||gone>0.01)&&core.mode!=='boom'){const k=300*core.s;c.globalAlpha=core.alpha;c.drawImage(coreImg,core.x-k,core.y-k,2*k,2*k)}
+ if(dash&&core.mode!=='boom')holoGlobe(core.x,core.y,CORE_R*core.s*.98,t,core.alpha);
+ else if(coreImg&&gone>0.01&&core.mode!=='boom'){const k=300*core.s;c.globalAlpha=core.alpha;c.drawImage(coreImg,core.x-k,core.y-k,2*k,2*k)}
  c.globalCompositeOperation='lighter';
- if(core.mode!=='boom')for(let k=0;k<115;k++){const v=k*2.39996,lat=(k+.5)/115*2-1,lon=v+a*(1+k%3)*(core.mode==='two'?3:1),rad=Math.sqrt(1-lat*lat),xx=Math.cos(lon)*rad,depth=Math.sin(lon)*rad;
+ if(!dash&&core.mode!=='boom')for(let k=0;k<115;k++){const v=k*2.39996,lat=(k+.5)/115*2-1,lon=v+a*(1+k%3)*(core.mode==='two'?3:1),rad=Math.sqrt(1-lat*lat),xx=Math.cos(lon)*rad,depth=Math.sin(lon)*rad;
   dot(core.x+xx*266*core.s,core.y+(lat*257+depth*21)*core.s,(3+k%6)*Math.max(.5,core.s),(.55+.45*Math.sin(v+6*a))*(.62+.35*depth)*core.alpha)}
  if(clipX!==null)c.restore();
  c.globalCompositeOperation='lighter';
@@ -1859,8 +1915,8 @@ function draw(now){
  c.globalAlpha=.65;c.fillStyle=cyan;
  for(let k=0;k<21;k++){const h=(14+Math.sin(k*.53-4*a)*7+Math.cos(k*.97+9*a)*5)*(1+.35*Math.sin(a*7))*(1+lv*2.5);c.fillRect(1437+10*k,345-h,3,h)}
  for(let k=0;k<6;k++){const u=k*tau/6,r=.5+.5*Math.sin(a*5+k*2.3);dot(HX+376*Math.cos(u),HY+376*Math.sin(u),7+8*r,.4+.55*r,true)}
- }else if(core.mode!=='boom')dot(core.x,core.y,338*core.s,(.04+.05*(.5+.5*Math.sin(3*a)))*core.alpha+(core.mode==='two'?.15:0)+core.boost*.2);
- if(suit!=='doom')for(const m of minis){const al=m.alpha;if(suit==='iron'&&!m.held)m.alpha=al*.5;drawMini(m,a);m.alpha=al}   // 계기판 위에서는 살짝 흐리게
+ }else if(core.mode!=='boom')dot(core.x,core.y,338*core.s,(.03+.03*Math.sin(3*a))*core.alpha+(core.mode==='two'?.15:0)+core.boost*.2);
+ if(suit!=='doom')for(const m of minis){const al=m.alpha;if(suit==='iron'&&!m.held)m.alpha=al*.3;drawMini(m,a);m.alpha=al}   // 계기판 위에서는 살짝 흐리게
  }
  if(doomA>0)drawDoomLayer(now,t);   // ===== 닥터 둠: 세 지구의 인커전 =====
  drawFace();if(suit!=='doom')drawHands(t);drawParticles();
@@ -1890,7 +1946,7 @@ function drawHands(t){
  if(held.length>=2){const [a,b]=held;for(let i=0;i<4;i++)bolt(a.x,a.y,b.x,b.y,i?ice:'#fff',i?1:2.5,.75)}
 }
 function drawFace(){
- if(!face)return;const [x,y]=toDesign(((face.x)-.1)/.8*W,(face.y-.08)/.78*H),w=face.w*W/S*1.1,h=face.h*H/S*1.1,L=26;
+ if(!face)return;const mr=mirrored()&&mirRect(),[x,y]=toDesign(...camToScreen(face.x,face.y)),w=face.w*(mr?W*mr[4]/mr[2]:W)/S*1.1,h=face.h*(mr?H*mr[5]/mr[3]:H)/S*1.1,L=26;
  c.globalAlpha=.5;c.strokeStyle=ice;c.lineWidth=1.5;c.beginPath();
  for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const cx=x+sx*w/2,cy=y+sy*h/2;c.moveTo(cx,cy-sy*L);c.lineTo(cx,cy);c.lineTo(cx-sx*L,cy)}c.stroke();
  c.globalAlpha=.6;c.fillStyle=ice;c.font='12px Segoe UI';c.fillText('USER · IDENTIFIED',x-w/2,y-h/2-10);
@@ -1959,6 +2015,8 @@ function setStatus(s,hot=false){$status.innerHTML='<span class="dot"></span>'+s;
 function idleStatus(){setStatus(suit==='spider'?'"캐런?" 라고 불러보세요 · 스파이더맨 모드':suit==='doom'?'열쇠를 열쇠구멍에 넣고 돌리세요 · 닥터 둠 모드':suit==='thanos'?'왼손으로 핑거 스냅 · 타노스 모드':'"자비스?" 라고 불러보세요')}
 function setReply(ko,en){$reply.textContent=ko||'';$replyEn.textContent=en||''}
 async function command(text){
+ if(/거울|mirror/i.test(text)){const on=!/꺼|끄|없|off/i.test(text);setMirror(on);$you.className='';$you.textContent='“'+text+'”';
+  await speak(on?'거울 배경을 켰습니다.':'거울 배경을 껐습니다.',on?'Mirror view is on, sir.':'Mirror view is off, sir.');idleStatus();return}
  busy=true;busyT=performance.now();SP.cmds++;setStatus('처리 중…',true);$you.className='';$you.textContent='“'+text+'”';
  let r=null;
  try{
@@ -2042,7 +2100,7 @@ function startSpeech(){
 async function quit(){try{await fetch('/exit',{method:'POST',headers:{'X-Jarvis-Token':TOKEN}})}catch{}window.close()}
 // 키보드(시험용): Esc 종료 · C 셀카 · B 폭발 · S 핑거 스냅 · M 모드 바꾸기 · U 슈트 · K 둠 열쇠 · L 왼손/오른손 바꾸기 · W 거미줄(가운데에서)
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();audio().resume();
- if(e.key==='Escape')quit();if(k==='c')selfie.style.display=selfie.style.display==='none'?'':'none';if(k==='b')explode();
+ if(e.key==='Escape')quit();if(k==='v')setMirror(!mirrorOn);if(k==='c')selfie.style.display=selfie.style.display==='none'?'':'none';if(k==='b')explode();
  if(k==='s')doSnap(true);if(k==='m')setSuit(SUITS[(SUITS.indexOf(suit)+1)%SUITS.length],true);if(k==='u')setSuitOn(!suitOn);if(k==='k'&&suit==='doom'&&!doom.seq){doom.key.state='turned';doom.key.rot=Math.PI/2;startDoomSeq()}
  if(k==='l'){swapHands=!swapHands;localStorage.setItem('jarvis-swap',swapHands?'1':'0');setReply(swapHands?'왼손·오른손 인식을 바꿨어요':'왼손·오른손 인식을 원래대로','')}
  if(k==='w'&&suit==='spider'){const a=Math.random()*tau,fake={id:-1,pts:Array(21).fill(0).map(()=>[HX,DH-40])};fake.pts[9]=[HX+Math.cos(a)*40,DH-40-Math.abs(Math.sin(a))*40];shootWeb(fake);const w=webs[webs.length-1];if(w){w.hid=-2;w.test=true}}});

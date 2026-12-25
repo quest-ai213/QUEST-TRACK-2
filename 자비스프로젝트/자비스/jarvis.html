@@ -714,12 +714,12 @@ function startSegmenter(V){
   if(d.ready){segReady=true;report('seg:ready');return}
   segBusy=false;
   if(d.error){fail(d.error);return}
-  if(suitP>0||suitOn){poseMask=d.f;poseMW=d.w;poseMH=d.h;maskAnchor=sentAnchor;maskStamp++}};
+  {poseMask=d.f;poseMW=d.w;poseMH=d.h;maskAnchor=sentAnchor;maskStamp++}};
  segW.onerror=e=>fail(e.message||'worker');
  segW.postMessage({V,model:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite'});
 }
 function segment(now){   // 슈트를 입는 동안만, 1초에 25번까지 (작업 스레드가 바쁘면 건너뜀)
- if(!segReady||segBusy||testBody||!(suitP>0||suitOn)||now-segLast<40||video.readyState<2||!video.videoWidth)return;
+ if(!segReady||segBusy||testBody||selfie.style.display==='none'||now-segLast<(suitP>0||suitOn?40:700)||video.readyState<2||!video.videoWidth)return;
  segBusy=true;segLast=now;sentAnchor=anchorNow();
  createImageBitmap(video,{resizeWidth:320,resizeHeight:Math.round(320*video.videoHeight/video.videoWidth)}).then(frame=>segW.postMessage({frame,t:now},[frame])).catch(()=>{segBusy=false});
 }
@@ -786,6 +786,60 @@ function maskToCanvas(){   // 몸 모양(0~1)을 반 크기 그림으로 → 늘
 function maskAt(x,y,W,H){if(!poseMask)return 0;x-=maskDX;y-=maskDY;const rx=Math.max(0,Math.min(poseMW-1,((W-x)/W*poseMW)|0)),ry=Math.max(0,Math.min(poseMH-1,(y/H*poseMH)|0));return poseMask[ry*poseMW+rx]}
 function revealRadius(B){const pts=[B.L(0,-.2),B.wL,B.wR,B.L(-.4,1.4),B.L(.4,1.4),[B.nose[0]-B.dn[0]*B.hw*.9,B.nose[1]-B.dn[1]*B.hw*.9]];
  return Math.max(...pts.map(p=>Math.hypot(p[0]-B.chest[0],p[1]-B.chest[1])))+30}
+// ---------- 몸에 착 붙이기 ----------
+// 몸 모양 마스크는 헐렁한 옷·머리카락까지 포함해서 슈트가 부풀어 보임. 다 입으면 뼈대로 만든 몸 모양까지 슈트를 조이고,
+// 그 바깥으로 삐져나온 옷·머리카락은 배경(사람이 비켜 있을 때 본 것, 못 본 곳은 양옆 색으로 채움)으로 덮음
+const layer=()=>{const c=document.createElement('canvas');return [c,c.getContext('2d')]};
+const [fitC,ftq]=layer(),[plateC,plq]=layer(),[holeC,hlq]=layer(),[patchC,ptq]=layer();
+const fillC=document.createElement('canvas'),flq=fillC.getContext('2d',{willReadFrequently:true});fillC.width=160;fillC.height=120;
+let plateStamp=-1,fillT=0;
+const sizeTo=(c,w,h)=>{if(c.width!==w||c.height!==h){c.width=w;c.height=h;return true}return false};
+function mirrorMask(q,w,h,d){   // 몸 모양 마스크를 거울처럼 뒤집어 d 만큼 넓혀 그림
+ for(const [x,y] of [[0,0],[d,0],[-d,0],[0,d],[0,-d],[d*.7,d*.7],[-d*.7,d*.7],[d*.7,-d*.7],[-d*.7,-d*.7]]){q.setTransform(-1,0,0,1,w+x,y);q.drawImage(maskView,0,0,w,h)}
+ q.setTransform(1,0,0,1,0,0)}
+function updatePlate(W,H){   // 사람이 없는 부분만 모아 둠
+ if(plateStamp===maskStamp)return;plateStamp=maskStamp;
+ const w=W>>1,h=H>>1;sizeTo(plateC,w,h);sizeTo(holeC,w,h);
+ hlq.globalCompositeOperation='copy';hlq.setTransform(-1,0,0,1,w,0);hlq.drawImage(video,0,0,w,h);hlq.setTransform(1,0,0,1,0,0);
+ hlq.globalCompositeOperation='destination-out';mirrorMask(hlq,w,h,Math.max(4,w*.045));hlq.globalCompositeOperation='source-over';
+ plq.drawImage(holeC,0,0);
+ if(FT-fillT<200)return;fillT=FT;
+ const fw=fillC.width,fh=fillC.height;flq.clearRect(0,0,fw,fh);flq.drawImage(plateC,0,0,fw,fh);
+ const img=flq.getImageData(0,0,fw,fh),d=img.data,known=i=>d[i*4+3]>200;
+ for(let y=0;y<fh;y++){let x=0;while(x<fw){const i=y*fw+x;if(known(i)){d[i*4+3]=255;x++;continue}
+   let e=x;while(e<fw&&!known(y*fw+e))e++;
+   const a=x>0?(y*fw+x-1)*4:-1,b=e<fw?(y*fw+e)*4:-1;
+   for(let k=x;k<e;k++){const o=(y*fw+k)*4,t=(k-x+1)/(e-x+1);
+    for(let c=0;c<3;c++)d[o+c]=a>=0&&b>=0?d[a+c]*(1-t)+d[b+c]*t:a>=0?d[a+c]:b>=0?d[b+c]:y?d[o-fw*4+c]:40;
+    d[o+3]=255}
+   x=e}}
+ flq.putImageData(img,0,0)}
+function fitBody(B,W,H,w){   // 뼈대에 맞춘 몸 모양 (w: 1 = 몸에 딱, 클수록 헐렁)
+ sizeTo(fitC,W,H);const q=ftq,{L,sw}=B,tube=(a,b,wa,wb)=>{capsulePath(q,a[0],a[1],b[0],b[1],wa*sw*w,wb*sw*w);q.fill()};
+ q.clearRect(0,0,W,H);q.fillStyle=q.strokeStyle='#fff';q.lineJoin='round';
+ const legs=B.knL&&B.knR,half=[[.17,-.3],[.25,-.18],[.46,-.1],[.62,-.01],[.69,.17],[.57,.42],[.45,.75],[.4,1.02],[.46,1.4],[.48,legs?1.6:5]];
+ q.beginPath();smoothPath(q,[...half.map(([a,b])=>L(a*w,b)),...[...half].reverse().map(([a,b])=>L(-a*w,b))]);q.fill();
+ for(const [s0,e,wr,vE,vW] of [[B.sL,B.eL,B.wL,B.vEL,B.vWL],[B.sR,B.eR,B.wR,B.vER,B.vWR]]){
+  tube(s0,e,vE?.18:.24,vE?.14:.2);tube(e,wr,vE?.14:.2,vW?.1:.18);
+  if(vW){const tip=[wr[0]+(wr[0]-e[0])*.5,wr[1]+(wr[1]-e[1])*.5];tube(wr,tip,.19,.19)}}   // 손은 넉넉히
+ for(const [h,k,a] of [[B.hipL,B.knL,B.anL],[B.hipR,B.knR,B.anR]]){if(!h||!k)continue;tube(h,k,.23,.16);if(a)tube(k,a,.16,.12)}
+ const person=()=>{q.globalCompositeOperation='destination-in';q.setTransform(-1,0,0,1,W,0);q.drawImage(maskView,0,0,W,H);q.setTransform(1,0,0,1,0,0);q.globalCompositeOperation='source-over'};
+ if(!B.vis){person();return}
+ const F=headFrame(B),nr=Math.min(.17,.4*B.hw/sw);tube(L(0,-.02),F(0,.5),nr,nr);
+ person();   // 몸·목은 사람이 있는 곳만 (나머지는 배경으로 덮임). 헬멧·마스크는 그린 모양 그대로
+ let head;if(suitKind==='iron')head=helmetGeo(B).shell;
+ else{head=new Path2D();smoothPath(head,suitKind==='doom'?pts2(headFit(F,.57,.86),DOOM.hood):pts2(headFit(F,.5,.86),[[-.5,0],[-.52,-.45],[-.32,-.78],[0,-.86],[.32,-.78],[.52,-.45],[.5,0],[.49,.23],[.4,.42],[.21,.74],[0,.84],[-.21,.74],[-.4,.42],[-.49,.23]]))}
+ q.fill(head);q.lineWidth=Math.max(1,B.hw*(w-1)*1.2);q.stroke(head)}
+function hideMargin(B,W,H){   // 몸 모양 밖으로 삐져나온 옷·머리카락 자리에 배경을 덮음
+ const w=W>>1,h=H>>1;sizeTo(patchC,W,H);
+ ptq.globalCompositeOperation='copy';ptq.drawImage(fillC,0,0,W,H);ptq.globalCompositeOperation='source-over';ptq.drawImage(plateC,0,0,W,H);
+ sizeTo(holeC,w,h);hlq.globalCompositeOperation='copy';hlq.setTransform(1,0,0,1,0,0);hlq.clearRect(0,0,w,h);hlq.globalCompositeOperation='source-over';mirrorMask(hlq,w,h,Math.max(3,w*.035));
+ ptq.globalCompositeOperation='destination-in';ptq.drawImage(holeC,0,0,W,H);
+ ptq.globalCompositeOperation='destination-out';ptq.drawImage(fitC,0,0);ptq.globalCompositeOperation='source-over';
+ sq.globalAlpha=Math.min(1,slim*1.5);sq.drawImage(patchC,0,0);sq.globalAlpha=1}
+const fitW=()=>1+.6*(1-slim);   // 다 입은 뒤 0.4초 동안 헐렁 → 딱 (착 조이는 순간)
+function clipFit(q){if(slim<=.01)return;q.globalCompositeOperation='destination-in';q.drawImage(fitC,0,0);q.globalCompositeOperation='source-over'}
+
 // ---------- 슈트 날씬하게 ----------
 // 얼굴이 다 덮인 뒤에 화면 속 히어로를 조임: 머리는 작게, 몸은 조금만. 팔·손이 부풀지 않게 '사람 윤곽'까지만 줄이고 남은 자리는 배경으로 채움
 const SLIM_HEAD_W=.17,SLIM_HEAD_H=.12,SLIM_BODY=.05;   // 머리 가로·세로, 몸 가로를 줄이는 비율 (크게 할수록 작고 날씬)
@@ -834,7 +888,8 @@ function drawSelfie(now,dt){
  sq.setTransform(-1,0,0,1,vw,0);sq.globalCompositeOperation='source-over';sq.globalAlpha=1;sq.drawImage(video,0,0,vw,vh);sq.setTransform(1,0,0,1,0,0);
  const B=body;
  if(B)bodyGone=0;else{const was=bodyGone;bodyGone+=dt;if(was<=.3&&bodyGone>.3)resetFit()}   // 0.3초 넘게 안 보이면 한 번만
- if(suitP>0&&B&&poseMask){maskToCanvas();trackMask(vw,vh);renderSuit(B,now,vw,vh)}
+ if(B&&poseMask){maskToCanvas();trackMask(vw,vh);updatePlate(vw,vh)}
+ if(suitP>0&&B&&poseMask){if(slim>.01){fitBody(B,vw,vh,fitW());hideMargin(B,vw,vh)}renderSuit(B,now,vw,vh)}
  // 슈트를 입는 동안은 셀카를 화면 가운데에 크게 (다 입고 1.8초 뒤 제자리로)
  if(suitOn&&suitP>=1&&!bayEnd)bayEnd=FT+1800;
  selfie.classList.toggle('bay',!!(suitOn&&B&&poseMask&&(suitP<1||FT<bayEnd)));
@@ -1028,7 +1083,7 @@ function renderSuit(B,now,W,H){
    g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,iron?'rgba(255,246,228,.6)':'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');
    q.save();q.globalCompositeOperation='source-atop';q.fillStyle=g;q.fillRect(0,0,W,H);q.restore()}}
  if(iron&&!done&&F>gMin){paintNanoBase(B,W,H);sq.drawImage(liqC,0,0)}
- sq.drawImage(suitC,0,0);
+ clipFit(q);sq.drawImage(suitC,0,0);
  if(iron&&F<gMax+s1&&F>gMin){flowFront(sq,F,W,H,B);spawnFlow(B,F,W,H)}
  if(iron)ironFx(sq,B,geo,sec);else{weaveThreads(sq,B,sec,W,H);weaveCues(sec)}
  suitStage=iron?(sec<.25?'CALL · SIGNAL':sec<2.32?'ARMOR · INBOUND':sec<2.75?'NANITES · SEALING':sec<3.09?'ARC REACTOR ONLINE':sec<3.52?'NANITES · HELMET':sec<4.53?'FACEPLATE SEAL':'HUD ONLINE')
@@ -1157,7 +1212,7 @@ function renderDoom(B,now,W,H){
      const eg=q.createRadialGradient(ce[0],ce[1],0,ce[0],ce[1],B.hw*.11);eg.addColorStop(0,'#e3ffcf');eg.addColorStop(1,'#47eda0');q.globalAlpha=glow;path(F,DOOM.eye,sx);q.fillStyle=eg;q.fill();q.globalAlpha=1}}
    if(sec>3.3){q.globalAlpha=span(3.3,3.62);path(F,DOOM.moon);q.fillStyle='#8bd6ad';q.fill();q.strokeStyle='#0b2a1e';q.lineWidth=Math.max(1,B.hw*.008);q.stroke();
     const c=F(0,-.563);q.fillStyle='#e3ffcf';q.beginPath();q.arc(c[0],c[1],B.hw*.022,0,tau);q.fill();q.globalAlpha=1}}}
- sq.drawImage(suitC,0,0);
+ clipFit(q);sq.drawImage(suitC,0,0);
  // 연출: 가슴의 두 타원 → 그늘이 닫히는 가장자리에서 새는 녹색 빛
  sq.save();sq.globalCompositeOperation='lighter';
  if(sec<.6){const [x,y]=L(0,.24),k=span(0,.42),fade=1-span(.42,.6);sq.strokeStyle='#6dffab';sq.lineWidth=Math.max(1.5,sw*.008);sq.globalAlpha=fade;
@@ -1329,8 +1384,8 @@ function fitHelmet(B,W,H){   // 몸 모양 마스크에서 머리 윤곽을 재�
  f.top+=(Math.max(.6,Math.min(1.2,top))-f.top)*.3}
 function sideScale(s,b,hw0,bm=b){   // 기본 모양(절반 폭 hw0)을 b 높이에서 몇 배 해야 bm 높이의 이 사람 윤곽이 되는지
  const mix=(A,v)=>{let i=1;while(i<HB.length-1&&v>HB[i])i++;return A[i-1]+(A[i]-A[i-1])*cl01((v-HB[i-1])/(HB[i]-HB[i-1]))};
- return Math.max(.75,Math.min(1.6,(mix(helmFit.w[s],bm)+.035)/(mix(HT,b)*hw0/.6)))}
-function fitScale(hw0,top0){return [(sideScale(0,-.15,hw0)+sideScale(1,-.15,hw0))/2,Math.max(.8,Math.min(1.35,(helmFit.top+.07)/top0))]}   // 눈 높이 폭 배율, 위쪽 배율
+ const v=Math.max(.75,Math.min(1.6,(mix(helmFit.w[s],bm)+.035)/(mix(HT,b)*hw0/.6)));return v+(.95-v)*slim}   // 조일 때(slim)는 머리카락을 따라가지 않고 매끈한 두상 모양
+function fitScale(hw0,top0){const t=Math.max(.8,Math.min(1.35,(helmFit.top+.07)/top0));return [(sideScale(0,-.15,hw0)+sideScale(1,-.15,hw0))/2,t+(1-t)*slim]}   // 눈 높이 폭 배율, 위쪽 배율
 function headFit(F,hw0,top0){const st=fitScale(hw0,top0)[1];return (a,b)=>{const s=sideScale(a<0?0:1,b,hw0,b<0?b*st:b),k=b<=.42?s:s+(Math.min(s,1)-s)*cl01((b-.42)/.46);return F(a*k,b<0?b*st:b)}}   // 턱 쪽은 기본 모양으로 좁아짐
 const pts2=(G,pts)=>pts.map(([a,b])=>G(a,b));
 function helmetGeo(B){const F=headFrame(B),P=pts=>pts.map(([a,b])=>F(a,b)),G=headFit(F,.6,.86),PG=pts=>pts.map(([a,b])=>G(a,b));

@@ -297,7 +297,7 @@ function track(){
   // 카메라 영상은 거울이 아니라서 MediaPipe 의 'Right' 가 실제로는 내 왼손
   const label=hd[i]?.[0]?.categoryName||'';
   return {pts,x:P[0],y:P[1],rx:P[0],ry:P[1],curl,pinch,size,closed:false,grab:null,ox:0,oy:0,vx:0,vy:0,id:0,
-   scx:vw-cen[0],scy:cen[1],ssz:palm,   // 셀카 화면 속 손바닥 위치·크기 (가슴 터치 판단)
+   scx:vw-cen[0],scy:cen[1],ssz:palm,stx:vw-lm[8].x*vw,sty:lm[8].y*vh,   // 셀카 화면 속 손바닥 위치·크기 (가슴 터치 판단)
    left:(label==='Right')!==swapHands,
    spiderPose:reach(8,5)>1.5&&reach(20,17)>1.45&&reach(12,9)<1.25&&reach(16,13)<1.25,  // 검지·새끼만 펴기 = 거미줄
    tm:d(px(4),px(12))/palm, idxOpen:reach(8,5)>1.3, midDown:reach(12,9)<1.45,
@@ -417,7 +417,7 @@ const $top=document.getElementById('top'),$help=document.getElementById('help'),
 const TOPS={iron:'J.A.R.V.I.S. · ONLINE',spider:'K.A.R.E.N. · SPIDER-SUIT ONLINE',doom:'VON DOOM · LATVERIA PROTOCOL',thanos:'THANOS · INFINITY GAUNTLET',hulk:'GAMMA LAB · HULK PROTOCOL'};
 const HELP={
  iron:'주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>가슴에 손을 1초 대기 = 나노 슈트 입기·벗기<br>"화면 바꿔" · H 키 = 화면 모양 바꾸기 · V 키 = 거울<br>"자비스, 변신" = 슈트 입기<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
- spider:'검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄로 맞힌 뒤 손을 휙 당기면(또는 주먹) = 빠르게 날아옴<br>벽에 쏘고 당기면 = 그쪽으로 날아감<br>가슴에 손을 1초 대기 = 스파이더 슈트 입기·벗기<br>"캐런?" 라고 부르기 · H 키 = 화면 바꾸기',
+ spider:'슈트를 다 입고 손 들기 = 갈고리 조작 (주먹 = 집기)<br>검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄로 맞힌 뒤 손을 휙 당기면(또는 주먹) = 빠르게 날아옴<br>벽에 쏘고 당기면 = 그쪽으로 날아감<br>가슴에 손을 1초 대기 = 스파이더 슈트 입기·벗기<br>"캐런?" 라고 부르기 · H 키 = 화면 바꾸기',
  doom:'"화면 바꿔" · H 키 = 세 지구 장면 ↔ 설계도<br>손에 든 열쇠 끝을 가운데 열쇠구멍에 넣기<br>손목을 돌려서 열쇠 돌리기 = 둠 프로토콜<br>셀카 속 가슴에 손을 1초 대기 = 녹색 갑주 입기·벗기<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  hulk:'가슴에 손을 1초 대기(또는 "자비스, 변신") = 헐크 변신<br>변신한 뒤 주먹을 카메라 쪽으로 휙 = 내려치기<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  thanos:'가슴에 손을 1초 대기(또는 "자비스, 변신") = 타이탄 변신<br>왼손 = 인피니티 건틀렛<br>엄지·중지 튕기기 = 핑거 스냅<br>코어 절반과 영웅들이 재가 되어 사라짐<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드'};
@@ -1003,7 +1003,7 @@ function drawSelfie(now,dt){
  selfie.classList.toggle('bay',!!(suitOn&&B&&poseMask&&(suitP<1||FT<bayEnd||beast()||isTeal())));   // 타이탄·헐크, 그리고 청록 화면(배경에 내 모습이 없음)에서는 입고 있는 동안 계속 크게
  nanoStep(sq);
  slimStep(B,now,dt,vw,vh);
- if(suitKind==='spider'&&suitP>0&&B&&poseMask)spiderArms(sq,B,suitP*SPIDER_T,vw,vh);   // 조인 다음에 그려야 다리가 휘지 않음
+ if(suitKind==='spider'&&suitP>0&&B&&poseMask)spiderArms(sq,B,suitP*SPIDER_T,vw,vh,dt);   // 조인 다음에 그려야 다리가 휘지 않음
  growStep(B,dt,vw,vh);
  // 어디를 만지면 되는지: 가슴에 은은한 표시 + 대고 있는 동안 채워지는 고리
  if(B&&suitP<1&&!suitOn){const [x,y]=B.chest,r=B.sw*.15,col=suit==='hulk'?'#8dff4a':suit==='thanos'?'#c77dff':suit==='spider'?'#ff4d5e':suit==='doom'?'#6dffab':'#7ff3ff';
@@ -1016,6 +1016,7 @@ function drawSelfie(now,dt){
   sq.fillText(suitStage,14,y+24);sq.shadowBlur=0}
  sq.globalAlpha=.9;sq.fillStyle=suit==='spider'?'#ffb3bb':suit==='doom'?'#9dffb8':suit==='thanos'?'#e6c8ff':'#bff8ff';sq.font='600 16px "Segoe UI","Malgun Gothic"';sq.shadowColor='#000';sq.shadowBlur=4;
  sq.fillText(suitP>0?(suitKind==='thanos'?'TITAN ARMOR ':suitKind==='hulk'?'GAMMA RAGE ':suitKind==='iron'?'MARK 50 · NANOTECH ':suitKind==='doom'?'SOVEREIGN ARMOR ':'SPIDER-SUIT ')+Math.round(suitP*100)+'%':suit==='doom'?'LATVERIA · CAM':suit==='thanos'?'TITAN · CAM':B?'가슴에 손을 1초 대 보세요':'몸이 보이게 앉아 주세요',14,26);
+ if(suitKind==='spider'&&suitOn&&suitP>=1){sq.font='600 13px "Segoe UI","Malgun Gothic"';sq.fillStyle='#ffffff';sq.fillText('손을 들면 갈고리가 따라와요 · 주먹 = 집기',14,vh-14)}
  sq.shadowBlur=0;sq.globalAlpha=1;
 }
 // ---------- 타이탄(타노스 모드)·헐크 변신 ----------
@@ -1714,20 +1715,45 @@ function goldClaw(q,a,b,w,side){   // 끝의 휜 발톱
  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<3)return;const nx=-dy/l*side,ny=dx/l*side,m=(k,o)=>[a[0]+dx*k+nx*o,a[1]+dy*k+ny*o],g=q.createLinearGradient(a[0],a[1],b[0],b[1]);
  g.addColorStop(0,'#c8932f');g.addColorStop(.6,'#ffeaa8');g.addColorStop(1,'#fffdf0');
  q.beginPath();q.moveTo(...m(0,w));q.quadraticCurveTo(...m(.55,w*2.6),...b);q.quadraticCurveTo(...m(.55,w*.5),...m(0,-w));q.closePath();q.fillStyle=g;q.fill();q.lineWidth=1.3;q.strokeStyle='#241503';q.stroke()}
-function spiderArms(out,B,sec,W,H){
- const p=cl01((sec-3.45)/1);if(p<=0)return;
+const armCtl=[0,1,2,3].map(()=>({w:0,x:0,y:0,shut:0,was:false})),armRow=new Map();   // 갈고리 4개 (위 왼·오, 아래 왼·오)의 조작 상태
+function armHands(B,dt){   // 어느 손이 어느 갈고리를 잡는지: 손이 있는 쪽, 가슴보다 낮으면 아래 갈고리
+ const {sw,chest,L}=B,side=Math.sign(L(1,0)[0]-L(-1,0)[0])||1,used=new Map();if(armRow.size>8)armRow.clear();
+ for(const h of hands){if(h.scx==null)continue;
+  const tx=h.closed||h.stx==null?h.scx:h.stx,ty=h.closed||h.sty==null?h.scy:h.sty,sx=(tx<chest[0]?-1:1)*side,was=armRow.get(h.id);   // 검지 끝을 따라감 (주먹이면 손바닥)
+  let row=was??(ty>chest[1]+sw*.2?1:0);if(was===0&&ty>chest[1]+sw*.35)row=1;if(was===1&&ty<chest[1]+sw*.05)row=0;armRow.set(h.id,row);
+  let k=row*2+(sx>0?1:0);if(used.has(k))k=(1-row)*2+(sx>0?1:0);if(!used.has(k))used.set(k,{x:tx,y:ty,shut:!!h.closed})}
+ return used}
+function spiderArms(out,B,sec,W,H,dt){
+ const p=cl01((sec-3.45)/1);if(p<=0){for(const a of armCtl)a.w=0;return}
  sizeTo(armC,W,H);const q=arq,{L,sw}=B,t=FT/1000,reach=Math.max(.6,Math.min(1.05,(Math.min(B.chest[0],W-B.chest[0])-10)/(sw*1.1)));   // 화면 옆으로 잘리지 않게
+ const side=Math.sign(L(1,0)[0]-L(-1,0)[0])||1,used=suitOn&&p>=1?armHands(B,dt):new Map(),ease=r=>1-Math.exp(-dt*r),mix=(a,b,w)=>[a[0]+(b[0]-a[0])*w,a[1]+(b[1]-a[1])*w],front=[];
  q.globalCompositeOperation='source-over';q.clearRect(0,0,W,H);
  [[[.2,.24],[.84,-.6],[1.1,-1.42],[.8,-1.1],0],[[.26,.46],[.94,.08],[1.14,.56],[.9,.96],.18]].forEach(([root,e1,e2,tip,late],row)=>{
   const k=cl01((p-late)/(1-.18)),s1=sm01(k/.45),s2=sm01((k-.3)/.45),s3=sm01((k-.65)/.35);if(k<=0)return;
   for(const sx of [-1,1]){const at=([a,b])=>{const v=L(sx*a*reach,b);return [v[0],Math.max(10,v[1])]},R=at(root),E1=at(e1),E2=at(e2),T=at(tip),sway=Math.sin(t*1.5+row*2+sx)*sw*.012;
-   const j1=[R[0]+(E1[0]-R[0])*s1,R[1]+(E1[1]-R[1])*s1],j2=[j1[0]+(E2[0]-E1[0])*s2,j1[1]+(E2[1]-E1[1])*s2+sway*s2],end=[j2[0]+(T[0]-E2[0])*s3,j2[1]+(T[1]-E2[1])*s3+sway*s3];
-   goldBone(q,R,j1,sw*.06,sw*.047);if(s2>0)goldBone(q,j1,j2,sw*.046,sw*.034);if(s3>0)goldClaw(q,j2,end,sw*.028,sx*(row?1:-1));
-   goldJoint(q,j1,sw*.052);if(s2>0)goldJoint(q,j2,sw*.04)}});
+   let j1=[R[0]+(E1[0]-R[0])*s1,R[1]+(E1[1]-R[1])*s1],j2=[j1[0]+(E2[0]-E1[0])*s2,j1[1]+(E2[1]-E1[1])*s2+sway*s2],end=[j2[0]+(T[0]-E2[0])*s3,j2[1]+(T[1]-E2[1])*s3+sway*s3];
+   const id=row*2+(sx>0?1:0),A=armCtl[id],h=used.get(id);
+   if(h){if(A.w<.05){A.x=end[0];A.y=end[1]}A.x+=(h.x-A.x)*ease(18);A.y+=(h.y-A.y)*ease(18);A.w+=(1-A.w)*ease(9);
+     if(h.shut&&!A.was){noise(.04,'bandpass',2600,2000,.22,3);tone(170,.09,'sine',.16,85)}A.was=h.shut}   // 집게가 닫히는 소리
+   else{A.w+=(0-A.w)*ease(5);A.was=false;if(A.w<.01)A.w=0}
+   A.shut+=((h&&h.shut?1:0)-A.shut)*ease(16);
+   let pinch=null;
+   if(A.w>0){   // 손을 따라가는 자세: 두 마디 역운동학 (멀면 마디가 늘어남)
+    const dx=A.x-R[0],dy=A.y-R[1],raw=Math.hypot(dx,dy)||1,ux=dx/raw,uy=dy/raw,D=Math.min(raw,sw*3.2),claw=sw*.24,dw=Math.max(D-claw,sw*.12),len=Math.max(sw*.8,dw/1.96),bend=Math.sqrt(Math.max(0,len*len-dw*dw/4));
+    const mx=R[0]+ux*dw/2,my=R[1]+uy*dw/2,opts=[[mx-uy*bend,my+ux*bend],[mx+uy*bend,my-ux*bend]],score=v=>v[0]*sx*side-v[1]*.6,elbow=score(opts[0])>score(opts[1])?opts[0]:opts[1];
+    j1=mix(j1,elbow,A.w);j2=mix(j2,[R[0]+ux*dw,R[1]+uy*dw],A.w);end=mix(end,[R[0]+ux*D,R[1]+uy*D],A.w);if(A.w>.35)pinch=A.shut}
+   const ahead=A.w>.5;   // 조작 중인 갈고리의 앞마디는 몸 앞으로
+   goldBone(q,R,j1,sw*.06,sw*.047);
+   const fore=g=>{if(s2>0)goldBone(g,j1,j2,sw*.046,sw*.034);
+    if(s3>0){if(pinch==null)goldClaw(g,j2,end,sw*.028,sx*(row?1:-1));
+     else{const cx=end[0]-j2[0],cy=end[1]-j2[1],cl=Math.hypot(cx,cy)||1,o=sw*(.11*(1-pinch)+.006);for(const d of [-1,1])goldClaw(g,j2,[end[0]-cy/cl*o*d,end[1]+cx/cl*o*d],sw*.026,d)}}
+    goldJoint(g,j1,sw*.052);if(s2>0)goldJoint(g,j2,sw*.04);
+    if(A.w>.6){g.globalAlpha=.8;g.strokeStyle=pinch>.5?'#ffffff':'#ff6a78';g.lineWidth=2;g.beginPath();g.arc(end[0],end[1],sw*(pinch>.5?.05:.085),0,tau);g.stroke();g.globalAlpha=1}};
+   if(ahead)front.push(fore);else fore(q)}});
  q.globalCompositeOperation='destination-out';   // 몸 앞을 가리지 않게
  if(slim>.01)q.drawImage(fitC,0,0);else{q.setTransform(-1,0,0,1,W,0);q.drawImage(maskView,0,0,W,H);q.setTransform(1,0,0,1,0,0)}
  q.globalCompositeOperation='source-over';
- out.drawImage(armC,0,0)}
+ out.drawImage(armC,0,0);for(const f of front)f(out)}
 function spiderFace(B){const F=headFrame(B),d=Math.max(-.055,Math.min(.055,.15*(sideScale(1,-.1,.6)-sideScale(0,-.1,.6))));return (a,b)=>F(a+d,b)}   // 고개를 돌려도 눈·코가 가운데 오게
 function spiderLens(B,eo=1){const C=spiderFace(B),path=new Path2D(),at=(sx,a,b)=>C(sx*a,-.045+(b+.045)*eo*(1-.9*lidAt(sx)));   // 코 쪽은 둥글고 바깥 위가 뾰족한 눈
  for(const sx of [-1,1]){path.moveTo(...at(sx,.062,-.012));
@@ -2153,10 +2179,10 @@ function tgauge(q,x,y,r,v,label,big,t,dir){   // 값 호 + 도는 호 + 글자
 function tealStatic(q,f){
  q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,hudC.width,hudC.height);q.setTransform(dpr,0,0,dpr,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';
  q.fillStyle=TC.bg;q.fillRect(0,0,W,H);
- const cx=OX+(splitNow()?1110:810)*S,cy=OY+(THOME[1]-60)*S,g=q.createRadialGradient(cx,cy,0,cx,cy,W*.52);g.addColorStop(0,ink(.24));g.addColorStop(.45,ink(.08));g.addColorStop(1,ink(0));q.fillStyle=g;q.fillRect(0,0,W,H);
- q.fillStyle=ink(.09);for(let x=14;x<W;x+=36)for(let y=14;y<H;y+=36)q.fillRect(x,y,1.3,1.3);
- for(let i=0;i<14;i++){const y=vh2(i,3)*.5*H+.5*H*((vh2(i,5)+1)/2),x=(vh2(i,9)+1)/2*W,len=W*(.1+.18*Math.abs(vh2(i,13)));   // 가로로 흐르는 빛줄기
-  const lg=q.createLinearGradient(x-len,0,x+len,0);lg.addColorStop(0,ink(0));lg.addColorStop(.5,ink(.09+.14*Math.abs(vh2(i,17))));lg.addColorStop(1,ink(0));q.fillStyle=lg;q.fillRect(x-len,y,len*2,i%3?1:2)}
+ const cx=OX+(splitNow()?1110:810)*S,cy=OY+440*S,g=q.createRadialGradient(cx,cy,0,cx,cy,W*.55);g.addColorStop(0,ink(.3));g.addColorStop(.4,ink(.1));g.addColorStop(1,ink(0));q.fillStyle=g;q.fillRect(0,0,W,H);
+ q.fillStyle=ink(.08);for(let x=14;x<W;x+=36)for(let y=14;y<H;y+=36)q.fillRect(x,y,1.3,1.3);
+ for(let i=0;i<34;i++){const y=(vh2(i,3)+1)/2*H,x=(vh2(i,9)+1)/2*W,len=W*(.06+.22*Math.abs(vh2(i,13)));   // 가로로 흐르는 빛줄기
+  const lg=q.createLinearGradient(x-len,0,x+len,0);lg.addColorStop(0,ink(0));lg.addColorStop(.5,ink(.12+.3*Math.abs(vh2(i,17))));lg.addColorStop(1,ink(0));q.fillStyle=lg;q.fillRect(x-len,y,len*2,i%5?1:3)}
  // 화면 테두리: 모서리 꺾쇠와 가는 선
  q.strokeStyle=ink(.55);q.lineWidth=2;const m=7,L=54;q.beginPath();
  for(const [x,y,sx,sy] of [[m,m+34,1,1],[W-m,m+34,-1,1],[m,H-INSET-m,1,-1],[W-m,H-INSET-m,-1,-1]]){q.moveTo(x,y+sy*L);q.lineTo(x,y+sy*12);q.lineTo(x+sx*12,y);q.lineTo(x+sx*L,y)}q.stroke();
@@ -2164,13 +2190,18 @@ function tealStatic(q,f){
  if(splitNow()){q.setTransform(1,0,0,1,0,0);return}
  // 왼쪽 계기의 바탕
  hset(q,f,f.L);
- tdial(q,130,160,82);tdial(q,318,218,60);tdial(q,436,126,52);tdial(q,108,452,52);
- hline(q,[[24,286],[300,286],[318,304],[420,304]],ink(.17),1.5,false);hline(q,[[24,520],[250,520],[268,538],[360,538]],ink(.17),1.5,false);
- q.fillStyle=ink(.17);q.fillRect(30,328,300,12);
- // 오른쪽: 시계 · 마이크 · 달력 바탕
+ tdial(q,130,170,90);tdial(q,330,228,58);tdial(q,468,128,50);tdial(q,108,452,52);
+ hline(q,[[24,290],[300,290],[318,308],[440,308]],ink(.35),1.5,false);hline(q,[[24,524],[250,524],[268,542],[420,542]],ink(.35),1.5,false);
+ q.fillStyle=ink(.17);for(const y of [328,370,380])q.fillRect(30,y,y>328?200-(y-370)*4:300,y>328?4:12);
+ q.fillStyle=ink(.55);for(let i=0;i<3;i++){q.beginPath();q.moveTo(16,76+i*22);q.lineTo(26,83+i*22);q.lineTo(16,90+i*22);q.fill()}
+ // 오른쪽: 시계 · 음성 명령 · 마이크 · 작은 설계도 · 7일 목록 바탕
  hset(q,f,f.R);
- tdial(q,1170,178,74);tdial(q,1170,436,60);
- hline(q,[[1284,66],[1300,52],[1494,52]],TC.soft,1.5,false);hline(q,[[1284,312],[1494,312]],ink(.17),1.5,false);hline(q,[[1110,712],[1480,712]],ink(.17),1.5,false);
+ tdial(q,1040,120,60);tdial(q,1170,430,55);tdial(q,1280,618,36);
+ q.fillStyle=ink(.55);q.fillRect(1302,70,6,226);
+ hline(q,[[1150,62],[1166,46],[1302,46]],TC.soft,1.5,false);
+ for(const r of [74,84]){hring(q,1155,598,r,0,tau,ink(r>74?.2:.4),r>74?1:3)}
+ for(let i=1;i<7;i++){q.fillStyle=ink(.17);q.fillRect(1338,150+i*66,166,1)}
+ hline(q,[[968,788],[1290,788]],ink(.4),1.5,false);
  q.setTransform(1,0,0,1,0,0);
 }
 function tmoon(q,x,y,r,ph){   // 달 모양 (날짜로 계산)
@@ -2179,55 +2210,75 @@ function tmoon(q,x,y,r,ph){   // 달 모양 (날짜로 계산)
  for(let i=0;i<=24;i++){const dy=-r+i*r/12,w=Math.sqrt(Math.max(0,r*r-dy*dy)),px=x+(wax?w:-w);i?q.lineTo(px,y+dy):q.moveTo(px,y+dy)}
  for(let i=24;i>=0;i--){const dy=-r+i*r/12,w=Math.sqrt(Math.max(0,r*r-dy*dy));q.lineTo(x+(wax?w*k:-w*k),y+dy)}
  q.fillStyle=TC.txt;q.fill();hring(q,x,y,r+5,0,tau,TC.soft,1,.8)}
+const moonAge=ms=>((ms/86400000+2440587.5-2451550.1)%29.530588+29.530588)%29.530588;
+const moonName=a=>['삭','초승달','상현달','차오르는 달','보름달','기우는 달','하현달','그믐달'][Math.round(a/29.530588*8)%8];
 function drawTeal(q,now,t){
  TC=THEME[suit]||THEME.iron;const d=new Date(),f=hudFit(),split=splitNow(),key=['t',suit,split,cv.width,cv.height].join();
  if(key!==hudKey){hudKey=key;hudC.width=cv.width;hudC.height=cv.height;tealStatic(hq,f)}
  q.save();q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.globalCompositeOperation='source-over';q.drawImage(hudC,0,0);
- const pad=n=>String(n).padStart(2,'0'),gb=n=>Math.round(n/1073741824),mem=sys&&sys.mem,disk=sys&&sys.disk,y=d.getFullYear(),mo=d.getMonth(),day=d.getDate(),days=new Date(y,mo+1,0).getDate(),sec=d.getSeconds()+d.getMilliseconds()/1000;
- // 맨 위: 이번 달 날짜 띠
+ const pad=n=>String(n).padStart(2,'0'),gb=n=>Math.round(n/1073741824),mem=sys&&sys.mem,disk=sys&&sys.disk,y=d.getFullYear(),mo=d.getMonth(),day=d.getDate(),days=new Date(y,mo+1,0).getDate(),sec=d.getSeconds()+d.getMilliseconds()/1000,hm=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+ // 흐르는 빛 알갱이
+ q.setTransform(dpr,0,0,dpr,0,0);q.globalCompositeOperation='lighter';
+ for(let i=0;i<14;i++){const yy=(vh2(i,3)+1)/2*H,x=((t*(.03+.05*Math.abs(vh2(i,7)))+(vh2(i,11)+1)/2)%1)*(W+160)-80;q.fillStyle=ink(.22);q.fillRect(x-60,yy,60,1.5);q.fillStyle=ink(.85);q.fillRect(x,yy-.5,4,2.5)}
+ q.globalCompositeOperation='source-over';
+ // 맨 위: 이번 달 날짜 띠 + 가운데 제목
  hset(q,f,f.C);
  for(let i=0;i<days;i++){const x=44+46*i,on=i+1===day,sun=new Date(y,mo,i+1).getDay()===0;if(on){q.fillStyle=TC.hi;q.fillRect(x-15,8,30,24)}htext(q,pad(i+1),x,20,14,on?TC.bg:sun?TC.accent:TC.sub,'center',on?700:400);q.fillStyle=ink(.17);q.fillRect(x+23,14,1,12)}
  if(split){q.restore();return}   // 진행 숫자는 셀카 창에 이미 나옴
- if(suitP>0){htext(q,`${THEME[suitKind]?.suit||TC.suit} ${Math.round(suitP*100)}%`,810,56,15,TC.txt,'center',700);
-  if(suitP<1){q.fillStyle=ink(.17);q.fillRect(650,70,320,5);q.fillStyle=TC.hi;q.fillRect(650,70,320*suitP,5);htext(q,suitStage,810,87,11,TC.sub)}}
- // 왼쪽: 날짜 · CPU · 메모리
+ if(suitP>0){htext(q,`${THEME[suitKind]?.suit||TC.suit} ${Math.round(suitP*100)}%`,720,56,15,TC.txt,'center',700);
+  if(suitP<1){q.fillStyle=ink(.17);q.fillRect(580,70,280,5);q.fillStyle=TC.hi;q.fillRect(580,70,280*suitP,5);htext(q,suitStage,720,87,11,TC.sub)}}
+ else{htext(q,`${TC.name} ONLINE`,720,62,18,TC.txt,'center',700);q.fillStyle=TC.hi;q.fillRect(626,77,188,1.5);for(let i=0;i<24;i++){const h=2+wave48[i*2]*18;q.fillRect(628+i*8,92-h/2,3,h)}}
+ // 왼쪽: 작은 시계 · 날짜 · CPU · 메모리
  hset(q,f,f.L);
- tarcs(q,130,160,82,14,[.8,.55,.9,.4],t*.12,TC.hi,.9);tarcs(q,130,160,64,3,[.6,.6],-t*.3,TC.soft);
- htext(q,`${mo+1}월`,130,132,16,TC.sub,'center',600);htext(q,pad(day),130,167,46,TC.txt,'center',700);htext(q,'일월화수목금토'[d.getDay()]+'요일',130,202,12,TC.sub);
- tgauge(q,318,218,60,sys&&sys.cpu!=null?sys.cpu/100:null,'CPU',sys&&sys.cpu!=null?Math.round(sys.cpu)+'%':'—',t,1);
- tgauge(q,436,126,52,mem?1-mem.free/mem.total:null,'RAM',mem?Math.round((1-mem.free/mem.total)*100)+'%':'—',t,-1);
+ q.strokeStyle=ink(.6);q.lineWidth=1;q.strokeRect(232,46,142,30);htext(q,hm,278,62,19,TC.txt,'center',300);htext(q,pad(d.getSeconds()),346,62,13,TC.hi,'center',700);
+ hring(q,130,170,101,0,tau,TC.hi,3,.9);tarcs(q,130,170,90,13,[.8,.55,.9,.4],t*.12,TC.hi,.95);tarcs(q,130,170,70,3,[.6,.6],-t*.3,TC.soft);
+ htext(q,`${mo+1}월`,130,140,18,TC.sub,'center',600);htext(q,pad(day),130,178,52,TC.txt,'center',700);htext(q,'일월화수목금토'[d.getDay()]+'요일',130,216,13,TC.sub);
+ tgauge(q,330,228,58,sys&&sys.cpu!=null?sys.cpu/100:null,'CPU',sys&&sys.cpu!=null?Math.round(sys.cpu)+'%':'—',t,1);
+ tgauge(q,468,128,50,mem?1-mem.free/mem.total:null,'RAM',mem?Math.round((1-mem.free/mem.total)*100)+'%':'—',t,-1);
  // 저장 공간
- htext(q,'STORAGE',30,312,12,TC.hi,'left',700);
+ htext(q,'STORAGE',30,314,12,TC.hi,'left',700);
  if(disk){const v=1-disk.free/disk.total;q.fillStyle=v>.85?'#ffb95c':TC.hi;q.fillRect(30,328,300*v,12)}
- htext(q,disk?`전체 ${gb(disk.total)} GB`:'전체 —',30,358,13,TC.txt,'left');htext(q,disk?`여유 ${gb(disk.free)} GB`:'여유 —',330,358,13,TC.sub,'right');
+ htext(q,disk?`전체 ${gb(disk.total)} GB`:'전체 —',30,356,13,TC.txt,'left');htext(q,disk?`여유 ${gb(disk.free)} GB`:'여유 —',330,356,13,TC.sub,'right');
  // 배터리 · 가동 시간 · 컴퓨터
  tgauge(q,108,452,52,batt?batt.level:null,batt&&batt.charging?'충전 중':'배터리',batt?Math.round(batt.level*100)+'%':'—',t,1);
  const up=sys?sys.up:null;
  htext(q,'UPTIME',190,430,11,TC.hi,'left',700);htext(q,up==null?'—':`${Math.floor(up/86400)}일 ${pad(Math.floor(up/3600)%24)}:${pad(Math.floor(up/60)%60)}`,190,458,22,TC.txt,'left',300);
- if(H>=800)[['CPU 코어',sys?sys.cores+'개':'—'],['메모리',mem?`${gb(mem.total-mem.free)} / ${gb(mem.total)} GB`:'—'],['마이크',micRaw<0?'꺼짐':'듣는 중']].forEach(([k,v],i)=>{const yy=562+i*24;q.fillStyle=TC.hi;q.fillRect(30,yy-3,6,6);htext(q,k,46,yy,13,TC.sub,'left');htext(q,v,160,yy,13,TC.txt,'left')});
- // 오른쪽: 시계
+ if(H>=800)[['CPU 코어',sys?sys.cores+'개':'—'],['메모리',mem?`${gb(mem.total-mem.free)} / ${gb(mem.total)} GB`:'—'],['마이크',micRaw<0?'꺼짐':'듣는 중']].forEach(([k,v],i)=>{const yy=564+i*24;hring(q,34,yy,6,0,tau,TC.hi,2);htext(q,k,48,yy,13,TC.sub,'left');htext(q,v,130,yy,13,TC.txt,'left')});
+ // 가운데 왼쪽 문장: 비스듬히 도는 궤도 + 슈트 이름
+ if(H>=800){q.save();q.translate(352,588);q.strokeStyle=TC.hi;q.lineWidth=2;for(const a of [-.45,.45]){q.beginPath();q.ellipse(0,0,66,24,a,0,tau);q.stroke();q.fillStyle=TC.txt;q.beginPath();const u=t*(a<0?.9:-.7),ex=66*Math.cos(u),ey=24*Math.sin(u);q.arc(ex*Math.cos(a)-ey*Math.sin(a),ex*Math.sin(a)+ey*Math.cos(a),3.5,0,tau);q.fill()}
+ q.font='italic 900 19px "Segoe UI"';q.textAlign='center';q.textBaseline='middle';q.fillStyle=TC.txt;q.fillText(suit==='spider'?'WEB LAB':suit==='doom'?'LATVERIA':suit==='thanos'?'TITAN':suit==='hulk'?'GAMMA':'NANOTECH',0,-4);q.font='700 11px "Segoe UI"';q.fillStyle=TC.hi;q.fillText('· '+y+' ·',0,13);q.restore()}   // 낮은 창에서는 셀카 창과 겹치므로 뺌
+ // 아래 왼쪽: 이름 (셀카 창의 오른쪽에)
+ const bx=Math.max(478,330/f.s+110);q.save();q.translate(bx-478,0);
+ q.font='italic 900 30px "Segoe UI"';q.textAlign='center';q.textBaseline='middle';q.fillStyle=TC.txt;q.fillText(TC.name,478,792);
+ htext(q,'SUIT INTERFACE',478,820,11,TC.hi,'center',700);q.strokeStyle=TC.hi;q.lineWidth=2;q.beginPath();q.moveTo(388,808);q.lineTo(560,808);q.lineTo(578,784);q.stroke();q.restore();
+ // 시계
  hset(q,f,f.R);
- hring(q,1170,178,74,-Math.PI/2,-Math.PI/2+tau*sec/60,TC.hi,15,.9);tarcs(q,1170,178,87,3,[.3,.5,.25,.4],-t*.25,TC.hi,.9);
- htext(q,`${pad(d.getHours())}:${pad(d.getMinutes())}`,1170,172,38,TC.txt,'center',300);htext(q,pad(d.getSeconds()),1170,208,13,TC.sub,'center',700);
+ hring(q,1040,120,60,-Math.PI/2,-Math.PI/2+tau*sec/60,TC.hi,12,.95);tarcs(q,1040,120,72,3,[.3,.5,.25,.4],-t*.25,TC.hi,.9);
+ htext(q,hm,1040,120,32,TC.txt,'center',300);
+ // 음성 명령 목록 (오른쪽 정렬)
+ htext(q,'VOICE COMMAND',1290,66,13,TC.txt,'right',700);
+ [`"${TC.call}, 계산기 열어"`,'"메모장 열어"','"한국어로 말해줘"','"화면 바꿔"',suit==='thanos'?'"핑거 스냅"':suit==='doom'?'"헐크 모드"':'"변신"',`"${suit==='iron'?'스파이더맨':'아이언맨'} 모드"`].forEach((v,i)=>{htext(q,v,1290,104+i*36,14,i===0?TC.txt:TC.sub,'right',i===0?700:400);q.fillStyle=ink(.17);q.fillRect(1180,122+i*36,110,1)});
+ for(let i=0;i<4;i++){q.fillStyle=i<=Math.floor(t)%4?TC.hi:ink(.3);q.fillRect(1192+i*30,322,14,14)}
  // 마이크: 목소리에 따라 뻗는 막대
  if(now-waveT>50){waveT=now;wave48.push(Math.max(0,micRaw));wave48.shift()}
- q.strokeStyle=TC.hi;q.lineWidth=3;q.beginPath();for(let i=0;i<48;i++){const a=i*tau/48-Math.PI/2,l=3+wave48[i]*30;q.moveTo(1170+Math.cos(a)*76,436+Math.sin(a)*76);q.lineTo(1170+Math.cos(a)*(76+l),436+Math.sin(a)*(76+l))}q.stroke();
- tarcs(q,1170,436,60,12,[.7,.7,.7],t*.6,TC.soft);htext(q,micRaw<0?'MIC OFF':'MIC',1170,436,15,micRaw<0?'#ffb95c':TC.txt,'center',700);
- // 달력
- htext(q,`${y}년 ${mo+1}월`,1494,78,18,TC.txt,'right',700);
- const first=new Date(y,mo,1).getDay();
- for(let i=0;i<7;i++)htext(q,'일월화수목금토'[i],1308+i*30,108,11,i?TC.sub:TC.accent,'center',700);
- for(let i=0;i<days;i++){const n=first+i,x=1308+(n%7)*30,yy=134+Math.floor(n/7)*28,on=i+1===day;if(on){q.fillStyle=TC.hi;q.fillRect(x-13,yy-11,26,22)}htext(q,String(i+1),x,yy,12,on?TC.bg:n%7?TC.txt:TC.accent,'center',on?700:400)}
- // 달 · 올해 몇 번째 날
- const age=((now+performance.timeOrigin)/86400000+2440587.5-2451550.1)%29.530588,ph=age/29.530588,doy=Math.round((new Date(y,mo,day)-new Date(y,0,1))/864e5)+1;
- tmoon(q,1328,362,26,ph);
- htext(q,['삭','초승달','상현달','차오르는 달','보름달','기우는 달','하현달','그믐달'][Math.round(ph*8)%8],1372,350,16,TC.txt,'left',600);htext(q,`달 나이 ${age.toFixed(1)}일`,1372,376,12,TC.sub,'left');
- htext(q,'DAY OF YEAR',1304,428,11,TC.hi,'left',700);htext(q,`${doy}`,1304,460,34,TC.txt,'left',200);
- const left=Math.round((new Date(y+1,0,1)-new Date(y,mo,day))/864e5);htext(q,`올해 ${left}일 남음`,1494,464,13,TC.sub,'right');
- q.fillStyle=ink(.17);q.fillRect(1304,492,190,6);q.fillStyle=TC.hi;q.fillRect(1304,492,190*doy/(doy+left-1),6);
+ q.strokeStyle=TC.hi;q.lineWidth=3;q.beginPath();for(let i=0;i<48;i++){const a=i*tau/48-Math.PI/2,l=3+wave48[i]*26;q.moveTo(1170+Math.cos(a)*70,430+Math.sin(a)*70);q.lineTo(1170+Math.cos(a)*(70+l),430+Math.sin(a)*(70+l))}q.stroke();
+ tarcs(q,1170,430,55,11,[.7,.7,.7],t*.6,TC.soft);htext(q,micRaw<0?'MIC OFF':'MIC',1170,430,14,micRaw<0?'#ffb95c':TC.txt,'center',700);
+ // 작은 원 둘: 이 슈트의 설계도 · 장착률
+ const B=bpCache[suit]||(bpCache[suit]=blueprint(suit)),art=bpArt(B,S*dpr*(suit==='thanos'?.9:.93)),p=suitKind===suit?suitP:0;
+ q.save();q.beginPath();q.arc(1155,598,71,0,tau);q.clip();q.fillStyle=ink(.1);q.fillRect(1080,523,150,150);q.globalAlpha=.6;q.drawImage(art.lit,1085,535,140,136);q.globalAlpha=1;if(p>0){q.beginPath();q.rect(1080,668-140*p,150,140*p);q.clip();q.drawImage(art.lit,1085,535,140,136);q.drawImage(art.scan,1085,535,140,136)}q.restore();
+ tarcs(q,1155,598,79,5,[.45,.3,.5],t*.35,TC.hi,.9);htext(q,TC.suit,1155,694,11,TC.sub,'center',700);
+ if(p>0)hring(q,1280,618,36,-Math.PI/2,-Math.PI/2+tau*p,TC.hi,8,.95);tarcs(q,1280,618,43,3,[.4,.3,.5],-t*.4,TC.hi,.9);
+ htext(q,Math.round(p*100)+'%',1280,614,16,TC.txt,'center',300);htext(q,'SUIT',1280,631,9,TC.sub,'center',700);
+ // 오른쪽 끝: 큰 달 + 7일 목록 (진짜 날짜와 달 모양)
+ const nowMs=now+performance.timeOrigin,age=moonAge(nowMs),doy=Math.round((new Date(y,mo,day)-new Date(y,0,1))/864e5)+1,left=Math.round((new Date(y+1,0,1)-new Date(y,mo,day))/864e5);
+ tmoon(q,1470,96,33,age/29.530588);q.fillStyle=ink(.28);for(const [dx,dy,r] of [[-12,-10,9],[10,6,12],[-6,18,6],[16,-16,5]]){q.beginPath();q.arc(1470+dx*.8,96+dy*.8,r*.8,0,tau);q.fill()}
+ htext(q,`${doy}일째`,1338,86,23,TC.txt,'left',200);htext(q,`올해 ${left}일 남음`,1338,114,12,TC.sub,'left');htext(q,moonName(age),1338,134,12,TC.hi,'left',700);
+ for(let i=0;i<7;i++){const dd=new Date(y,mo,day+i),a=moonAge(nowMs+i*864e5),yy=170+i*66;
+  htext(q,i===0?'오늘':i===1?'내일':'일월화수목금토'[dd.getDay()]+'요일',1338,yy,14,dd.getDay()===0?TC.accent:TC.txt,'left',700);
+  htext(q,`${dd.getMonth()+1}월 ${dd.getDate()}일`,1338,yy+18,12,TC.sub,'left');htext(q,moonName(a),1338,yy+34,11,TC.hi,'left');tmoon(q,1486,yy+16,13,a/29.530588)}
  // 마이크 그래프
- htext(q,'MIC SIGNAL',1112,610,11,TC.hi,'left',700);htext(q,micRaw<0?'OFF':Math.round(Math.max(0,micRaw)*100)+'%',1478,610,11,TC.sub,'right');
- q.beginPath();q.moveTo(1112,708);wave48.forEach((v,i)=>q.lineTo(1112+i*366/47,706-Math.min(1,v)*80));q.lineTo(1478,708);q.closePath();q.fillStyle=ink(.17);q.fill();q.strokeStyle=TC.hi;q.lineWidth=1.5;q.stroke();
+ htext(q,'MIC SIGNAL',970,704,11,TC.hi,'left',700);htext(q,micRaw<0?'OFF':Math.round(Math.max(0,micRaw)*100)+'%',1290,704,11,TC.sub,'right');
+ q.beginPath();q.moveTo(970,784);wave48.forEach((v,i)=>{q.lineTo(970+i*320/47,780-Math.min(1,v)*62-Math.abs(vh2(i,1))*5)});q.lineTo(1290,784);q.closePath();q.fillStyle=ink(.2);q.fill();q.strokeStyle=TC.hi;q.lineWidth=1.5;q.stroke();
  q.restore();
 }
 
@@ -2327,29 +2378,47 @@ function bpArt(B,k){
   q.setTransform(k,0,0,k,320*k,410*k);q.lineJoin=q.lineCap='round';q.strokeStyle=col;q.lineWidth=w;q.stroke(B.lines);q.globalAlpha=.6;q.lineWidth=w*.6;q.stroke(B.fine);
   for(const [clip,o,R,n,rings] of B.webs){q.save();q.clip(clip);q.globalAlpha=.5;q.lineWidth=w*.55;webLines(q,o,R,n,rings);q.stroke();q.restore()}return cv2};
  return artCache[suit]={key,dim:make(TC.soft,1.6),lit:make(TC.hi,2.8),scan:make(TC.txt,2)}}
-function suitHud(t){   // 설계도 + 이름표 + 코어 둘레 고리 + 이름 띠 (코어 좌표계)
+function bigRings(t,al){   // 가운데의 큰 겹겹 고리 (원점 = 코어)
+ const glow=(r,w,a)=>{hring(c,0,0,r,0,tau,TC.hi,w,a*al)};
+ glow(96,14,.16);glow(98,2,.9);
+ tarcs(c,0,0,126,16,[.55,.3,.6],-t*.2,TC.hi,.8*al);glow(142,1,.5);
+ c.globalAlpha=.8*al;hticks(c,0,0,148,72,8,TC.soft);
+ glow(184,32,.1);tarcs(c,0,0,184,30,[.3,.12,.2,.08],t*.12,TC.soft,.75*al);glow(166,2,.75);glow(203,1.5,.6);
+ glow(212,3,.95);tarcs(c,0,0,226,18,[.75,.35,.8,.5],-t*.08,TC.soft,.55*al);
+ hring(c,0,0,232,-2.65,-1.85,TC.accent,7,.95*al);hring(c,0,0,240,-2.5,-2.15,TC.accent,2,.8*al);
+ c.globalAlpha=.75*al;hticks(c,0,0,244,140,9,TC.soft);
+ tarcs(c,0,0,262,2,[.72,.82,.6],t*.05,TC.hi,.85*al);tarcs(c,0,0,270,5,[0,.18,0,.12,0],-t*.09,TC.hi,.7*al);
+ for(const a of [t*.25,t*.25+Math.PI,-t*.18+1.3]){c.globalAlpha=al;c.fillStyle=TC.txt;c.beginPath();c.arc(Math.cos(a)*212,Math.sin(a)*212,4,0,tau);c.fill()}
+ c.globalAlpha=1}
+function suitHud(t){   // 평소: 큰 고리 + 고리를 따라 늘어선 부위 목록. 슈트를 입으면: 설계도 (코어 좌표계)
  TC=THEME[suit]||THEME.iron;
- const B=bpCache[suit]||(bpCache[suit]=blueprint(suit)),[x,y]=THOME,p=suitKind===suit?suitP:0;
- c.save();c.globalCompositeOperation='source-over';c.lineJoin=c.lineCap='round';
- // 뒤에서 도는 기울어진 궤도 고리
- for(const [rx,ry,tilt,sp,al] of [[290,70,-.22,.5,.34],[262,58,.26,-.38,.26]]){c.strokeStyle=TC.hi;c.lineWidth=1.2;c.globalAlpha=al;c.beginPath();c.ellipse(x,y-60,rx,ry,tilt,0,tau);c.stroke();
-  c.lineWidth=5;c.globalAlpha=al*2;for(const o of [0,Math.PI]){c.beginPath();c.ellipse(x,y-60,rx,ry,tilt,t*sp+o,t*sp+o+.35);c.stroke()}}
- c.translate(x,y);c.save();const bs=suit==='thanos'?.9:.93;c.scale(bs,bs);
- const art=bpArt(B,S*dpr*bs),put=(img,al)=>{c.globalAlpha=al;c.drawImage(img,-320,-410,640,620)};
- put(art.dim,.85);
- if(p>0){c.save();c.beginPath();c.rect(-320,200-600*p,640,600*p);c.clip();put(art.lit,1);c.restore()}   // 입은 만큼 아래부터 밝게 채워짐
- const sy=-390+((t*.22)%1)*590;c.save();c.beginPath();c.rect(-260,sy-16,520,32);c.clip();put(art.scan,.8);c.restore();   // 훑고 지나가는 주사선
- c.globalAlpha=.25;c.fillStyle=TC.hi;c.fillRect(-230,sy,460,1);c.globalAlpha=1;
- // 이름표
- for(const [label,ax,ay,side,ly,th] of B.parts){const on=p>=th,tx=side<0?-214:208,col=on?TC.accent:TC.hi;
-  hline(c,[[ax,ay],[tx-side*16,ly],[tx-side*3,ly]],on?TC.accent:ink(.45),1,false);c.fillStyle=col;c.beginPath();c.arc(ax,ay,3,0,tau);c.fill();
-  htext(c,label,tx,ly-7,12,TC.txt,side<0?'right':'left',700);htext(c,on?(suit==='thanos'||suit==='hulk'?'변신':'장착'):'대기',tx,ly+8,10,col,side<0?'right':'left')}
- c.restore();
+ const B=bpCache[suit]||(bpCache[suit]=blueprint(suit)),[x,y]=THOME,p=suitKind===suit?suitP:0,k=cl01((x-810)/300),ring=1-k,bs=suit==='thanos'?.9:.93;
+ const gone=Math.min(1,Math.hypot(core.x-x,core.y-y)/60),done=suit==='thanos'||suit==='hulk'?'변신':'장착';
+ c.save();c.globalCompositeOperation='source-over';c.lineJoin=c.lineCap='round';c.translate(x,y);
+ if(ring>.02){bigRings(t,ring*(1-.5*gone));
+  const list=[...B.parts].sort((a,b)=>a[4]-b[4]),n=list.length;   // 고리 왼쪽을 따라 부위 목록
+  list.forEach(([label,,,,,th],i)=>{const a=Math.PI-(i/(n-1)-.5)*1.75,px=Math.cos(a)*292,py=Math.sin(a)*292,on=p>=th,col=on?TC.accent:TC.hi;
+   c.globalAlpha=ring;c.strokeStyle=ink(.5);c.lineWidth=1;c.beginPath();c.moveTo(Math.cos(a)*262,Math.sin(a)*262);c.lineTo(px,py);c.stroke();
+   c.fillStyle=col;c.beginPath();c.arc(px,py,6,0,tau);c.fill();
+   htext(c,label,px-13,py-6,13,TC.txt,'right',700);htext(c,on?done:'대기',px-13,py+9,10,col,'right')});c.globalAlpha=1}
+ if(k>.02){
+  for(const [rx,ry,tilt,sp,al] of [[290,70,-.22,.5,.34],[262,58,.26,-.38,.26]]){c.strokeStyle=TC.hi;c.lineWidth=1.2;c.globalAlpha=al*k;c.beginPath();c.ellipse(0,-60,rx,ry,tilt,0,tau);c.stroke();
+   c.lineWidth=5;c.globalAlpha=al*2*k;for(const o of [0,Math.PI]){c.beginPath();c.ellipse(0,-60,rx,ry,tilt,t*sp+o,t*sp+o+.35);c.stroke()}}
+  c.save();c.scale(bs,bs);
+  const art=bpArt(B,S*dpr*bs),put=(img,al)=>{c.globalAlpha=al*k;c.drawImage(img,-320,-410,640,620)};
+  put(art.dim,.85);
+  if(p>0){c.save();c.beginPath();c.rect(-320,200-600*p,640,600*p);c.clip();put(art.lit,1);c.restore()}   // 입은 만큼 아래부터 밝게 채워짐
+  const sy=-390+((t*.22)%1)*590;c.save();c.beginPath();c.rect(-260,sy-16,520,32);c.clip();put(art.scan,.8);c.restore();   // 훑고 지나가는 주사선
+  c.globalAlpha=.25*k;c.fillStyle=TC.hi;c.fillRect(-230,sy,460,1);
+  for(const [label,ax,ay,side,ly,th] of B.parts){const on=p>=th,tx=side<0?-214:208,col=on?TC.accent:TC.hi;c.globalAlpha=k;
+   hline(c,[[ax,ay],[tx-side*16,ly],[tx-side*3,ly]],on?TC.accent:ink(.45),1,false);c.fillStyle=col;c.beginPath();c.arc(ax,ay,3,0,tau);c.fill();
+   htext(c,label,tx,ly-7,12,TC.txt,side<0?'right':'left',700);htext(c,on?done:'대기',tx,ly+8,10,col,side<0?'right':'left')}
+  c.restore();c.globalAlpha=1}
  // 코어 둘레의 작은 고리
- const gone=Math.min(1,Math.hypot(core.x-x,core.y-y)/60),k=1-.6*gone;
- tarcs(c,0,0,80,3,[.3,.3,.3,.3],-t*.4,TC.hi,.9*k);hring(c,0,0,92,t*.3,t*.3+1.1,TC.accent,4,.8*k);tarcs(c,0,0,92,12,[0,.5,.5,.5,0,.5],-t*.15,TC.soft,.7*k);
+ const z=1-.6*gone;
+ tarcs(c,0,0,80,3,[.3,.3,.3,.3],-t*.4,TC.hi,.9*z);hring(c,0,0,92,t*.3,t*.3+1.1,TC.accent,4,.8*z);tarcs(c,0,0,92,12,[0,.5,.5,.5,0,.5],-t*.15,TC.soft,.7*z);
  c.restore();
- if(H<800)return;   // 낮은 창에서는 안내 띠와 겹치므로 이름 띠를 뺌
+ if(k<.5||H<800)return;   // 이름 띠는 설계도가 나올 때만 (낮은 창에서는 안내 띠와 겹침)
  const ny=y+196;c.strokeStyle=TC.hi;c.lineWidth=2;c.beginPath();for(const s of [-1,1]){c.moveTo(x+s*250,ny+12);c.lineTo(x+s*168,ny+12);c.lineTo(x+s*150,ny-6)}c.stroke();
  c.font='italic 700 22px "Segoe UI"';c.textAlign='center';c.textBaseline='middle';c.fillStyle=TC.txt;c.fillText(`${TC.name} SYSTEMS`,x,ny+2);
  htext(c,`"${TC.call}, 계산기 열어"  ·  "메모장 열어"  ·  "한국어로 말해줘"  ·  "화면 바꿔"`,x,ny+28,12,TC.sub);
@@ -2657,11 +2726,11 @@ if(TEST)window.J={
  state:()=>({lag:Math.round(performance.now()-FT),paused,suit,suitOn,suitP,stage:suitStage,sp:{...SP},vis:visTimes,vf:vidFrames,busy,speaking,mu:Math.round(muteUntil-performance.now()),au:Math.round(awaitUntil-performance.now()),you:$you.textContent,status:$status.textContent,micoff:document.body.classList.contains('micoff'),doomA,seq:!!doom.seq,key:doom.key.state,hands:hands.length,body:!!body,bay:selfie.classList.contains('bay'),glove:+gloveP().toFixed(2),snap:snap?{e:+((FT-snap.t0)/1000).toFixed(2),cards:snap.cards.map(c=>c.start),ci:snap.ci,coreAsh:snap.coreAsh.length,ash:ash.length,core:core.mode}:null}),
   blink(l,r){lidTest=l==null?null:[l,r==null?l:r]},
  big(){selfie.style.cssText="position:fixed;left:0;top:0;width:1200px;height:900px;z-index:99"}};
-function makeTestHand({x,y,s,left,rot=0}){
+function makeTestHand({x,y,s,left,rot=0,cam}){
  const T=[[0,0],[.28,-.12],[.48,-.3],[.62,-.48],[.74,-.62],[.22,-.62],[.26,-.92],[.28,-1.1],[.3,-1.26],[.02,-.66],[.02,-1],[.02,-1.2],[.02,-1.38],[-.17,-.62],[-.2,-.92],[-.22,-1.1],[-.24,-1.24],[-.33,-.54],[-.4,-.76],[-.44,-.9],[-.47,-1.02]];
  const c=Math.cos(rot),sn=Math.sin(rot),m=left?1:-1,pts=T.map(([a,b],i)=>{a*=m;return [x+(a*c-b*sn)*s,y+(a*sn+b*c)*s,i===4||i===8?-.05:0]});
  const P=[0,5,9,13,17].map(i=>pts[i]).reduce((a,b)=>[a[0]+b[0]/5,a[1]+b[1]/5],[0,0]);
- return {pts,x:P[0],y:P[1],size:Math.hypot(pts[0][0]-pts[9][0],pts[0][1]-pts[9][1]),left,grab:null,closed:false,id:left?901:902,spN:0,spOff:0,snapArm:0,tm:1,idxOpen:true,midDown:false,spiderPose:false,ox:0,oy:0,vx:0,vy:0};
+ return {pts,x:P[0],y:P[1],size:Math.hypot(pts[0][0]-pts[9][0],pts[0][1]-pts[9][1]),left,grab:null,closed:false,id:left?901:902,spN:0,spOff:0,snapArm:0,tm:1,idxOpen:true,midDown:false,spiderPose:false,ox:0,oy:0,vx:0,vy:0,...cam};
 }
 
 setSuit(suit,false);

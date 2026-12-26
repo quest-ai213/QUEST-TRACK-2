@@ -109,6 +109,8 @@ function quick(text) {
     return { say: '헤이 스파이디! 캐런이에요.', en: 'Hey Spidey! Karen here.', action: 'suit_spider' };
   if (/(닥터\s*둠|둠\s*모드|doom)/.test(t))
     return { say: '둠이 왔다. 세 개의 지구가 충돌하고 있다.', en: 'Doom has arrived. Three Earths are colliding.', action: 'suit_doom' };
+  if (/(헐크|hulk)/.test(t))
+    return { say: '헐크 모드. 화나게 하지 마.', en: 'Hulk mode. Do not make me angry.', action: 'suit_hulk' };
   if (/(아이언맨|자비스모드|토니)/.test(t))
     return { say: '아이언맨 모드입니다. 다시 오신 걸 환영합니다, 주인님.', en: 'Welcome back, sir. Iron Man protocol engaged.', action: 'suit_iron' };
   if (/(핑거스냅|손가락튕|스냅)/.test(t))
@@ -140,7 +142,7 @@ action 목록:
 - none : 대화만
 - shutdown : 컴퓨터 끄기 / restart : 재시작 / cancel : 끄기·재시작 취소 / lock : 화면 잠금
 - exit : 자비스 배경화면 종료
-- suit_iron : 아이언맨 모드 / suit_spider : 스파이더맨 모드 (이때 en 은 "Hey Spidey!") / suit_doom : 닥터 둠 모드 / suit_thanos : 타노스 모드 / snap : 타노스 핑거 스냅 연출
+- suit_iron : 아이언맨 모드 / suit_spider : 스파이더맨 모드 (이때 en 은 "Hey Spidey!") / suit_doom : 닥터 둠 모드 / suit_thanos : 타노스 모드 / suit_hulk : 헐크 모드 / snap : 타노스 핑거 스냅 연출
 - open_app : target 은 notepad, calc, explorer, settings 중 하나
 - open_url : target 은 https 주소 (예: 유튜브 검색은 https://www.youtube.com/results?search_query=검색어)
 목록에 없는 일(파일 삭제, 프로그램 설치 등)은 할 수 없다고 정중히 말하고 action 은 none.
@@ -181,7 +183,7 @@ const json = (res, obj) => send(res, 200, 'application/json', JSON.stringify(obj
 function readJson(req) {
   return new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b)); } catch { r({}); } }); });
 }
-const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'suit_doom', 'suit_thanos', 'snap']);
+const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'suit_doom', 'suit_thanos', 'suit_hulk', 'snap']);
 
 // 요청 하나에서 오류가 나도 서버 전체가 꺼지지 않게 (예전에는 주소가 '//' 인 요청 하나에 서버가 꺼졌음)
 const server = http.createServer((req, res) => {
@@ -223,7 +225,7 @@ async function handle(req, res) {
     if (url === '/launch') { await waitFree(); const pid = browser && browser.closing ? 0 : launch(Math.max(0, Math.min(400, Number(q.get('bottom')) || 0))); return json(res, { ok: !!pid, pid }); }
     if (url === '/pause') { paused = q.get('on') === '1'; broadcast({ pause: paused }); return json(res, { paused }); }
     if (url === '/close') { closeSoon(); return json(res, { ok: true }); }
-    if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'doom', 'thanos', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
+    if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'doom', 'thanos', 'hulk', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
   }
 
   // 화면(페이지)만 부를 수 있는 것

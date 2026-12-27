@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>자비스 바탕화면 다운로드</title>
+<style>
+*{margin:0;box-sizing:border-box}
+body{min-height:100vh;color:#dff;background:#010814;font:16px/1.75 "Segoe UI","Malgun Gothic",sans-serif}
+.hero{padding:88px 20px 64px;text-align:center;background:linear-gradient(#01081488,#010814),url("../AI-홀로그램-배경화면.png") center/cover}
+h1{font-weight:300;font-size:clamp(30px,7vw,56px);letter-spacing:.2em;margin-right:-.2em}
+.hero p{margin:10px 0 30px}
+.get{display:inline-block;padding:16px 44px;border-radius:999px;background:#23efe6;color:#01202a;font-weight:700;font-size:18px;text-decoration:none}
+.get:hover{background:#8dfffa}
+.get:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.hero small{display:block;margin-top:14px;opacity:.8}
+main{max-width:680px;margin:auto;padding:12px 20px 72px}
+h2{margin:34px 0 8px;font-size:20px;color:#7ff3ff}
+li{margin:6px 0}
+ul,ol{padding-left:22px}
+a{color:#7ff3ff}
+</style>
+</head>
+<body>
+<header class="hero">
+ <h1>J.A.R.V.I.S.</h1>
+ <p>손과 목소리로 조종하는 Windows 바탕화면</p>
+ <a class="get" href="jarvis-desktop.zip" download>다운로드</a>
+ <small>Windows 10·11 컴퓨터용 · 약 3MB · 무료</small>
+</header>
+<main>
+ <h2>먼저 설치할 것</h2>
+ <ul>
+  <li><a href="https://www.python.org/downloads/">Python 3</a> (기본 설정 그대로)</li>
+  <li><a href="https://nodejs.org/">Node.js LTS</a></li>
+  <li>웹캠, 마이크, 인터넷</li>
+ </ul>
+ <h2>바탕화면에 까는 법</h2>
+ <ol>
+  <li>받은 파일을 오른쪽 클릭하고 <b>압축 풀기</b>를 해요.</li>
+  <li><b>자비스프로젝트 → 자비스</b> 폴더의 <b>자비스 시작.pyw</b>를 두 번 클릭해요.</li>
+  <li>바탕화면 오른쪽 위의 벗겨진 모서리를 마우스로 당기면 켜져요.</li>
+  <li>끌 때는 모서리를 다시 당겨요. 완전히 끄려면 모서리를 오른쪽 클릭하고 <b>런처 끄기</b>를 눌러요.</li>
+ </ol>
+ <h2>켜기 전에 알아 두세요</h2>
+ <ul>
+  <li>켜져 있는 동안 카메라와 마이크를 계속 써요. 허락 창 없이 바로 켜져요.</li>
+  <li>말소리는 Edge의 온라인 음성 인식으로 보내져요.</li>
+  <li>"컴퓨터 꺼", "재시작", "화면 잠가"라고 말하면 진짜로 실행돼요. 끄기와 재시작은 10초 안에 "자비스, 취소"로 멈출 수 있어요.</li>
+  <li>켜져 있는 동안 바탕화면 아이콘이 숨겨지고, 끄면 돌아와요.</li>
+  <li>자유 대화는 Claude Code에 로그인한 컴퓨터에서만 돼요. 변신과 정해진 명령은 없어도 돼요.</li>
+ </ul>
+ <h2>핸드폰으로 왔다면</h2>
+ <p>설치 없이 <a href="../자비스-핸드폰/">핸드폰 버전</a>을 열어 보세요.</p>
+</main>
+</body>
+</html>

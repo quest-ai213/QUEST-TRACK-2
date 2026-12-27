@@ -7,14 +7,15 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { spawn, execFile } = require('child_process');
+const { makeBridge } = require('./claude-bridge');
 
-const PORT = 7777;
+const PORT = Number(process.env.JARVIS_PORT) || 7777;            // (시험할 때만 다른 번호)
 const TOKEN = crypto.randomBytes(16).toString('hex');           // 화면(페이지)만 아는 열쇠
 const LAUNCHER = process.env.JARVIS_LAUNCHER_TOKEN || '';        // 런처만 아는 열쇠
 const BG = path.join(__dirname, '..', 'AI-홀로그램-배경화면.png');
 const PAGE = path.join(__dirname, 'jarvis.html');
 const PROFILE = path.join(__dirname, '.edge-profile');
-const LOG = path.join(__dirname, 'jarvis.log');   // 화면 상태 기록 (음성 인식이 켜졌는지·오류 등. 말한 내용은 없음). .gitignore 에 있어서 저장소에는 안 올라감
+const LOG = process.env.JARVIS_LOG || path.join(__dirname, 'jarvis.log');   // 화면 상태 기록 (음성 인식이 켜졌는지·오류 등. 말한 내용은 없음). .gitignore 에 있어서 저장소에는 안 올라감
 function logLine(s) {
   try {
     if (fs.existsSync(LOG) && fs.statSync(LOG).size > 300000) fs.writeFileSync(LOG, fs.readFileSync(LOG, 'utf8').slice(-150000));   // 너무 커지면 뒤쪽 절반만 남김
@@ -177,11 +178,29 @@ function askClaude(text, karen = false) {
   });
 }
 
+// ---------- "자비스, 클로드한테 …" : 오르카처럼 일을 맡김 (읽기는 바로, 고치기·명령은 화면에서 허락) ----------
+const bridge = makeBridge({
+  workspace: path.resolve(__dirname, '..', '..'),   // 작업실 폴더 안에서만
+  gateUrl: `http://127.0.0.1:${PORT}/gate`,
+  broadcast, log: logLine,
+  onDone: (task, text, ok) => { history.push({ who: '사용자', text: task.slice(0, 200) }, { who: 'Claude', text: (ok ? '' : '(실패) ') + String(text).slice(0, 300) }); while (history.length > 12) history.shift(); },
+});
+const CLAUDE_WORD = /(클\s*로\s*드(?!(가|는|란|랑|를|의|라는|라고)(\s|\?|$))|클라우드\s*(한테|에게)|claude)/i;   // "클로드가 뭐야?" 처럼 클로드에 대해 묻는 말은 맡기지 않고 그냥 대답
+function claudeCommand(said) {
+  // 부르는 말("자비스", "클로드한테")만 빼고 나머지는 앞뒤 모두 남김. 조사는 붙여 쓴 것만 뺌 ("클로드 아이언맨…"의 '아'를 자르지 않게)
+  const task = said.replace(/(클\s*로\s*드|클라우드|claude)(\s*(한테서|한테|에게서|에게)|\s*(보고|야|아)(?=[\s,.!?]|$))?/i, ' ')
+    .replace(/^[\s,.!?:]*((자비스|캐런|jarvis|karen)(?=[\s,.!?:]|$)[\s,.!?:]*)?/i, '').replace(/\s+/g, ' ').trim();
+  if (/^(작업\s*)?(그만|중지|멈춰|취소|스톱|stop)(\s*해)?(\s*줘)?[.!]?$/i.test(task))
+    return bridge.stop() ? { say: '클로드 작업을 멈췄어요.', en: 'Claude has been stopped, sir.' } : { say: '지금 클로드가 하는 일은 없어요.', en: 'Claude is not busy, sir.' };
+  if (task.length < 2) return { say: '클로드에게 무엇을 맡길까요? "클로드한테 무엇 해 줘"라고 말씀해 주세요.', en: 'What shall I ask Claude to do, sir?' };
+  return bridge.start(task) ? { say: '클로드에게 맡겼어요. 화면을 봐 주세요.', en: "I've handed that to Claude, sir." } : { say: '클로드가 아직 작업 중이에요. 끝난 뒤에 말씀해 주세요.', en: 'Claude is still working, sir.' };
+}
+
 // ---------- HTTP ----------
 function send(res, code, type, body) { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); }
 const json = (res, obj) => send(res, 200, 'application/json', JSON.stringify(obj));
-function readJson(req) {
-  return new Promise(r => { let b = ''; req.on('data', d => { b += d; if (b.length > 1e5) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b)); } catch { r({}); } }); });
+function readJson(req, max = 1e5) {
+  return new Promise(r => { let b = ''; req.setEncoding('utf8'); req.on('data', d => { b += d; if (b.length > max) req.destroy(); }); req.on('end', () => { try { r(JSON.parse(b)); } catch { r({}); } }); });
 }
 const ALLOWED = new Set(['none', 'shutdown', 'restart', 'cancel', 'lock', 'exit', 'open_app', 'open_url', 'voice_en', 'voice_ko', 'suit_iron', 'suit_spider', 'suit_doom', 'suit_thanos', 'suit_hulk', 'snap']);
 
@@ -205,6 +224,8 @@ function sysStats() {
 async function handle(req, res) {
   let url, q;
   try { ({ pathname: url, searchParams: q } = new URL(req.url, 'http://x')); } catch { return send(res, 400, 'text/plain', 'bad url'); }
+  // 주소창에 이 컴퓨터(127.0.0.1)로 적힌 요청만 받음 (다른 웹사이트가 이름을 속여 자비스를 부르는 것을 막음)
+  if (![`127.0.0.1:${PORT}`, `localhost:${PORT}`].includes(String(req.headers.host || ''))) return send(res, 403, 'text/plain', 'no');
   if (req.method === 'GET' && url === '/') return send(res, 200, 'text/html; charset=utf-8', fs.readFileSync(PAGE, 'utf8').replace('__TOKEN__', TOKEN));
   if (req.method === 'GET' && url === '/bg.png') return send(res, 200, 'image/png', fs.readFileSync(BG));
   const hero = req.method === 'GET' && url.match(/^\/heroes\/([a-z-]+\.jpg)$/);   // 핑거 스냅 배우 사진 (heroes 폴더 안의 것만)
@@ -224,17 +245,27 @@ async function handle(req, res) {
     if (!LAUNCHER || req.headers['x-launcher-token'] !== LAUNCHER) return send(res, 403, 'text/plain', 'no');
     if (url === '/launch') { await waitFree(); const pid = browser && browser.closing ? 0 : launch(Math.max(0, Math.min(400, Number(q.get('bottom')) || 0))); return json(res, { ok: !!pid, pid }); }
     if (url === '/pause') { paused = q.get('on') === '1'; broadcast({ pause: paused }); return json(res, { paused }); }
-    if (url === '/close') { closeSoon(); return json(res, { ok: true }); }
+    if (url === '/close') { bridge.stop(); closeSoon(); return json(res, { ok: true }); }
     if (url === '/suit') { const m = q.get('m'); if (['iron', 'spider', 'doom', 'thanos', 'hulk', 'snap'].includes(m)) broadcast({ suit: m }); return json(res, { ok: true }); }
   }
+
+  // Claude 의 문지기만 부를 수 있는 것 (비밀 열쇠로 확인)
+  if (req.method === 'POST' && url === '/gate') return json(res, await bridge.gate(req.headers['x-gate'], await readJson(req, 3e6)));
 
   // 화면(페이지)만 부를 수 있는 것
   if (req.method === 'POST' && req.headers['x-jarvis-token'] !== TOKEN) return send(res, 403, 'text/plain', 'no');
   if (req.method === 'POST' && url === '/log') { const { text = '' } = await readJson(req); const t = String(text).slice(0, 200); console.log('[화면]', t); logLine('[화면] ' + t); return json(res, { ok: true }); }
-  if (req.method === 'POST' && url === '/exit') { closeSoon(false); return json(res, { ok: true }); }
+  if (req.method === 'POST' && url === '/approve') { const { id = '', ok = false } = await readJson(req); return json(res, { ok: bridge.decide(id, ok === true) }); }
+  if (req.method === 'POST' && url === '/claude-stop') return json(res, { ok: bridge.stop() });
+  if (req.method === 'POST' && url === '/exit') { bridge.stop(); closeSoon(false); return json(res, { ok: true }); }
   if (req.method === 'POST' && url === '/ask') {
     const { text = '', mode = '' } = await readJson(req);
     const said = String(text).slice(0, 300), karen = mode === 'spider';   // 스파이더맨 모드면 캐런이 대답
+    if (CLAUDE_WORD.test(said)) {
+      const c = claudeCommand(said);
+      if (karen) { c.say = c.say.replace(/자비스/g, '캐런'); c.en = c.en.replace(/\bsir\b/gi, 'Spidey'); }
+      return json(res, { ...c, action: 'none' });
+    }
     const r = quick(said) || await askClaude(said, karen);
     if (!ALLOWED.has(r.action)) r.action = 'none';
     r.say = String(r.say || '').slice(0, 300);
@@ -254,4 +285,4 @@ process.on('uncaughtException', e => logLine('[서버 오류] ' + String(e && e.
 server.on('error', e => { console.log('이미 서버가 켜져 있어요:', e.code); process.exit(0); });
 server.listen(PORT, '127.0.0.1', () => console.log(`자비스 서버 http://127.0.0.1:${PORT}`));
 
-if (parentPid) setInterval(() => { try { process.kill(parentPid, 0); } catch { kill(); process.exit(0); } }, 3000);
+if (parentPid) setInterval(() => { try { process.kill(parentPid, 0); } catch { bridge.stop(); kill(); process.exit(0); } }, 3000);

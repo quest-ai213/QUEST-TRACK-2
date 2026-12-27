@@ -1,0 +1,27 @@
+/* ───── 핸드폰 버전: 데스크톱 모양 위에 덮어씀 ───── */
+html,body{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#suits,#lookbtn,#armbtn{position:fixed!important;left:-3000px!important;right:auto!important}   /* 안 보이는 곳으로 (손가락으로 잘못 눌리지 않게) */
+#help,#top,#claude{display:none!important}
+#status:not(.hot){display:none}
+#hud,body.visor #hud,body.sky #hud{left:50%!important;width:94vw!important;bottom:calc(env(safe-area-inset-bottom) + 130px);background:none;z-index:45}
+#you{font-size:14px;margin-top:4px;min-height:18px}
+#replyEn{font-size:12px;margin-top:2px;min-height:14px}
+#reply{font-size:17px;margin-top:2px;min-height:22px}
+#viewbtn,body.spider #viewbtn{top:calc(env(safe-area-inset-top) + 12px);right:12px;font-size:14px;padding:11px 16px}
+#pbar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;flex-direction:column;gap:7px;padding:18px 8px calc(env(safe-area-inset-bottom) + 10px);background:linear-gradient(transparent,rgba(2,8,20,.86) 30%)}
+#pbar .row{display:flex;gap:6px;justify-content:center}
+#pbar button{flex:1 1 0;max-width:132px;min-width:0;min-height:44px;padding:4px 2px;border-radius:12px;cursor:pointer;white-space:nowrap;color:var(--txt);font:700 13px "Segoe UI","Malgun Gothic",sans-serif;background:rgba(4,18,30,.8);border:1px solid color-mix(in srgb,var(--glow) 55%,transparent)}
+#pbar button[hidden]{display:none}
+#pbar .modes button{min-height:38px;font-size:12px;opacity:.7}
+#pbar .modes button.on{opacity:1;border-color:var(--glow);box-shadow:0 0 14px color-mix(in srgb,var(--glow) 60%,transparent);background:color-mix(in srgb,var(--glow) 22%,rgba(4,18,30,.85))}
+#pbar button.on{border-color:var(--glow);background:color-mix(in srgb,var(--glow) 30%,rgba(4,18,30,.85))}
+#pstart{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;background:radial-gradient(circle at 50% 40%,#07243a,#010814 70%);color:#dff}
+#pstart[hidden]{display:none}
+#pstart h1{font:300 30px "Segoe UI";letter-spacing:.32em}
+#pstart p{font-size:14px;line-height:1.8;opacity:.85}
+#pstart button{margin-top:6px;padding:15px 52px;border-radius:999px;border:1px solid #23efe6;background:rgba(35,239,230,.16);color:#dffffd;font:700 17px "Segoe UI","Malgun Gothic";box-shadow:0 0 24px rgba(35,239,230,.4)}
+@media (max-height:520px){   /* 가로로 눕혔을 때 */
+ #pbar{flex-direction:row;padding-top:8px}
+ #pbar .row{flex:1}
+ #hud,body.visor #hud,body.sky #hud{bottom:calc(env(safe-area-inset-bottom) + 64px)}
+}

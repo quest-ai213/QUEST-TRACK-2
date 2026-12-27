@@ -1,0 +1,10 @@
+{
+  "name": "자비스 · 핸드폰",
+  "short_name": "자비스",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#010814",
+  "theme_color": "#010814",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

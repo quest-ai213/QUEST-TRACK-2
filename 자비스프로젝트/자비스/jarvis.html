@@ -65,9 +65,9 @@ body.teal #hud{background:none}
 /* 입는 동안(그리고 입고 있는 동안): 왼쪽엔 내 모습, 오른쪽엔 채워지는 설계도 */
 body.teal.split #selfie.bay{left:24px;width:min(720px,46vw,96vh);transform:translate(0,50%);box-shadow:0 0 50px var(--glow)}
 body.teal.split #hud{left:67%;width:min(540px,35vw)}
-#lookbtn,#armbtn,#helmbtn{position:fixed;right:20px;top:14px;--p:0;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--txt);font:700 11px "Segoe UI","Malgun Gothic";
+#lookbtn,#armbtn,#viewbtn{position:fixed;right:20px;top:14px;--p:0;padding:7px 14px;border-radius:999px;cursor:pointer;color:var(--txt);font:700 11px "Segoe UI","Malgun Gothic";
  background:linear-gradient(90deg,rgba(255,210,122,.5) calc(var(--p)*100%),rgba(4,18,30,.82) 0);border:1px solid var(--glow);box-shadow:0 0 12px rgba(0,0,0,.6);opacity:.85}
-#lookbtn.hover,#lookbtn:hover,#armbtn.hover,#armbtn:hover,#helmbtn.hover,#helmbtn:hover{opacity:1}
+#lookbtn.hover,#lookbtn:hover,#armbtn.hover,#armbtn:hover,#viewbtn.hover,#viewbtn:hover{opacity:1}
 #lookbtn{display:block}
 /* 클로드 작업 창 (오르카 터미널처럼): 지금 하는 일과 허락 요청 */
 #claude{position:fixed;left:50%;top:54px;transform:translateX(-50%);z-index:60;width:min(640px,46vw);min-width:460px;padding:12px 16px 14px;border-radius:14px;background:rgba(3,9,16,.93);border:1px solid var(--glow);box-shadow:0 0 34px rgba(0,0,0,.7),0 0 18px color-mix(in srgb,var(--glow) 40%,transparent);font-size:12px;line-height:1.55}
@@ -96,9 +96,9 @@ body.visor #hud,body.sky #hud{z-index:42;background:none;left:50%!important;widt
 body.visor #status:not(.hot),body.sky #status:not(.hot){visibility:hidden}
 #armbtn{display:none;top:52px}
 body.spider #armbtn{display:block}
-#helmbtn{display:none;top:52px;z-index:50}   /* 헬멧·마스크 벗기/쓰기 (슈트를 다 입었을 때만 보임) */
-#helmbtn.show{display:block}
-body.spider #helmbtn{top:86px}
+#viewbtn{display:none;top:52px;z-index:50;padding:9px 18px;font-size:13px}   /* 1인칭 ↔ 3인칭 (슈트를 입었거나 헬멧 시점·비행 중에 보임) */
+#viewbtn.show{display:block}
+body.spider #viewbtn{top:82px}
 </style>
 <canvas id="c"></canvas>
 <canvas id="fx"></canvas>
@@ -111,7 +111,7 @@ body.spider #helmbtn{top:86px}
 <div id="top">J.A.R.V.I.S. · ONLINE</div>
 <button id="lookbtn">⟳ 화면 바꾸기</button>
 <button id="armbtn">✦ 갈고리 펼치기</button>
-<button id="helmbtn">✕ 헬멧 벗기</button>
+<button id="viewbtn">◉ 1인칭으로 보기</button>
 <div id="claude" hidden><header><span id="cl-head">CLAUDE</span><button id="cl-stop">중지</button></header><div class="task" id="cl-task"></div><ol id="cl-steps"></ol>
  <div class="ask" id="cl-ask" hidden><b id="cl-title"></b><pre id="cl-detail"></pre><button id="cl-ok">허락 (Y)</button><button id="cl-no">거절 (N)</button><span class="left" id="cl-left"></span></div>
  <div class="result" id="cl-result"></div></div>
@@ -472,9 +472,9 @@ let suit=SUITS.includes(localStorage.getItem('jarvis-suit'))?localStorage.getIte
 const $top=document.getElementById('top'),$help=document.getElementById('help'),btns=[...document.querySelectorAll('#suits button')];
 const TOPS={iron:'J.A.R.V.I.S. · ONLINE',spider:'K.A.R.E.N. · SPIDER-SUIT ONLINE',doom:'VON DOOM · LATVERIA PROTOCOL',thanos:'THANOS · INFINITY GAUNTLET',hulk:'GAMMA LAB · HULK PROTOCOL'};
 const HELP={
- iron:'슈트를 다 입고 손을 펴서 겨누기 = 리펄서 광선<br>주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>가슴에 손: 1초 = 나노 슈트 입기, 2초 = 벗기<br>"헬멧 벗어·써" · O 키 · 위쪽 버튼 = 헬멧만<br>"화면 바꿔" · H 키 = 화면 모양 바꾸기 · V 키 = 거울<br>"자비스, 변신" = 슈트 입기<br>"헬멧 켜"(I) · "날아"(F) · "유니빔"',
- spider:'"캐런, 갈고리 켜·꺼" · G 키 · 위쪽 버튼 = 갈고리<br>갈고리를 펴고 손 들기 = 조작 (주먹 = 집기)<br>검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄로 맞힌 뒤 손을 휙 당기면(또는 주먹) = 빠르게 날아옴<br>벽에 쏘고 당기면 = 그쪽으로 날아감<br>가슴에 손: 1초 = 스파이더 슈트 입기, 2초 = 벗기<br>"마스크 벗어·써" · O 키 · 위쪽 버튼 = 마스크만<br>"헬멧 켜"(I) · "거미줄 스윙"(F)',
- doom:'"화면 바꿔" · H 키 = 세 지구 장면 ↔ 설계도<br>손에 든 열쇠 끝을 가운데 열쇠구멍에 넣기<br>손목을 돌려서 열쇠 돌리기 = 둠 프로토콜<br>셀카 속 가슴에 손을 1초 대기 = 녹색 갑주 입기·벗기<br>"헬멧 켜" · I 키 = 둠의 가면 시점<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
+ iron:'슈트를 다 입고 손을 펴서 겨누기 = 리펄서 광선<br>주먹 쥐기 · 집기 = 코어 잡기<br>잡은 코어를 다른 코어에 맞대면 = 합체<br>가슴에 손: 1초 = 나노 슈트 입기, 2초 = 벗기<br>"헬멧 벗어·써" · O 키 = 헬멧만 벗기<br>"화면 바꿔" · H 키 = 화면 모양 바꾸기 · V 키 = 거울<br>"자비스, 변신" = 슈트 입기<br>"1인칭·3인칭" · I 키 · 위쪽 버튼 = 시점<br>"날아"(F) · "유니빔"',
+ spider:'"캐런, 갈고리 켜·꺼" · G 키 · 위쪽 버튼 = 갈고리<br>갈고리를 펴고 손 들기 = 조작 (주먹 = 집기)<br>검지·새끼손가락만 펴기 = 거미줄 발사<br>거미줄로 맞힌 뒤 손을 휙 당기면(또는 주먹) = 빠르게 날아옴<br>벽에 쏘고 당기면 = 그쪽으로 날아감<br>가슴에 손: 1초 = 스파이더 슈트 입기, 2초 = 벗기<br>"마스크 벗어·써" · O 키 = 마스크만 벗기<br>"1인칭·3인칭" · I 키 · 위쪽 버튼 = 시점<br>"거미줄 스윙"(F)',
+ doom:'"화면 바꿔" · H 키 = 세 지구 장면 ↔ 설계도<br>손에 든 열쇠 끝을 가운데 열쇠구멍에 넣기<br>손목을 돌려서 열쇠 돌리기 = 둠 프로토콜<br>셀카 속 가슴에 손을 1초 대기 = 녹색 갑주 입기·벗기<br>"1인칭·3인칭" · I 키 · 위쪽 버튼 = 가면 시점<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  hulk:'가슴에 손을 1초 대기(또는 "자비스, 변신") = 헐크 변신<br>변신한 뒤 주먹을 카메라 쪽으로 휙 = 내려치기<br>"자비스, 포효" = 포효<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드',
  thanos:'가슴에 손을 1초 대기(또는 "자비스, 변신") = 타이탄 변신<br>왼손 = 인피니티 건틀렛<br>엄지·중지 튕기기 = 핑거 스냅<br>코어 절반과 영웅들이 재가 되어 사라짐<br>"자비스?" 라고 부르기 · 오른쪽 버튼 = 모드'};
 function applyFilter(){
@@ -485,13 +485,15 @@ function applyFilter(){
 let armsOn=false,armsP=0;   // 스파이더 갈고리: 평소에는 접어 두고 켰을 때만 (armsP: 0 = 접힘, 1 = 다 펼침)
 const armBtn=document.getElementById('armbtn');let armDwell=0;
 function setArms(on){if(on===armsOn)return;armsOn=on;armBtn.textContent=on?'✕ 갈고리 접기':'✦ 갈고리 펼치기';tone(on?220:520,.3,'sawtooth',.035,on?620:180)}
-// 헬멧·마스크 탈부착 (아이언맨·스파이더맨): 슈트는 입은 채로 머리만. helmR: 0 = 쓴 상태, 1 = 다 벗음
-let helmOff=false,helmR=0,helmDwell=0,helmLabel='';
-const helmBtn=document.getElementById('helmbtn');
+// 헬멧·마스크만 벗기 (아이언맨·스파이더맨, 말·O 키): 슈트는 입은 채로 머리만. helmR: 0 = 쓴 상태, 1 = 다 벗음
+let helmOff=false,helmR=0;
+// 시점: viewFP = 사용자가 고른 1인칭(true)·3인칭(false). 비행·착륙을 해도 바꾸기 전까지 그대로
+let viewFP=false,viewDwell=0,viewLabel='';
+const viewBtn=document.getElementById('viewbtn');
 const helmKind=()=>suitKind==='iron'||suitKind==='spider';
 const helmShownOff=()=>helmOff&&!visOn&&!(flyOn&&flyPov);
 function setHelmet(on){
- let closed=false;if(!on){if(visOn){setVisor(false);closed=true}if(flyPov){flyPov=false;closed=true}}   // 벗기면 헬멧 시점도 닫음
+ let closed=false;if(!on){if(visOn){setVisor(false);closed=true}if(flyPov){flyPov=false;closed=true}viewFP=false}   // 벗기면 1인칭도 닫음
  if(!suitOn||!helmKind()){if(closed)return true;if(on&&(suit==='iron'||suit==='spider')){setSuitOn(true);return true}return false}
  if(helmOff===!on)return true;
  helmOff=!on;
@@ -499,13 +501,19 @@ function setHelmet(on){
  else{noise(.35,'highpass',1800,3400,.1,1,.8);tone(on?420:760,.18,'triangle',.05,on?760:420)}
  return true}
 const helmToggle=()=>setHelmet(helmShownOff());
-function helmUI(){
- const show=visOn||(suitOn&&helmKind()&&suitP>=1),name=(visOn?suit:suitKind)==='spider'?'마스크':'헬멧',label=helmShownOff()?'✦ '+name+' 쓰기':'✕ '+name+' 벗기';
- helmBtn.classList.toggle('show',show);if(label!==helmLabel)helmBtn.textContent=helmLabel=label}
-helmBtn.addEventListener('click',()=>{audio().resume();helmToggle()});
+const isFP=()=>flyOn?flyPov:visOn||((flyP>0||flyPend>0)&&viewFP);
+function setView(fp){
+ if(fp&&!visOk())return false;
+ const was=isFP();viewFP=fp;
+ if(flyOn){flyPov=fp;if(fp)helmOff=false;if(fp!==was)tone(fp?520:900,.25,'triangle',.07,fp?1040:450);return true}
+ return setVisor(fp)}
+function viewUI(){
+ const show=visOn||flyP>0||(suitOn&&suitKind===suit&&visOk()&&suitP>=1),label=isFP()?'◉ 3인칭으로 보기':'◉ 1인칭으로 보기';
+ viewBtn.classList.toggle('show',show);if(label!==viewLabel)viewBtn.textContent=viewLabel=label}
+viewBtn.addEventListener('click',()=>{audio().resume();setView(!isFP())});
 function setSuit(s,announce){
  if(!SUITS.includes(s))return;
- const changed=s!==suit;suit=s;if(changed)setArms(false);localStorage.setItem('jarvis-suit',s);
+ const changed=s!==suit;suit=s;if(changed){setArms(false);viewFP=false}localStorage.setItem('jarvis-suit',s);
  document.body.classList.toggle('hulk',s==='hulk');document.body.classList.toggle('spider',s==='spider');document.body.classList.toggle('doom',s==='doom');document.body.classList.toggle('thanos',s==='thanos');
  lookClass();$top.textContent=TOPS[s];$help.innerHTML=HELP[s];btns.forEach(b=>b.classList.toggle('on',b.dataset.s===s));
  if(s!=='spider'){for(const w of webs)release(w)}
@@ -527,11 +535,11 @@ armBtn.addEventListener('click',()=>{audio().resume();setArms(!armsOn)});
 // 손가락 끝을 버튼 위에 0.9초 대고 있으면 누른 것으로
 const dwell={iron:0,spider:0,doom:0,thanos:0,hulk:0};let dwellCool=0;
 function dwellButtons(dt){
- {const r=helmBtn.getBoundingClientRect(),covered=visP>0||flyP>0,   // 헬멧 버튼은 헬멧 시점·비행 중에도 손가락으로 누를 수 있게
+ {const r=viewBtn.getBoundingClientRect(),covered=visP>0||flyP>0,   // 시점 버튼은 1인칭·비행 중에도 손가락으로 누를 수 있게
    pts=covered?hands.filter(h=>h.scx!=null).map(h=>vidToScreen(h.scx,h.scy)):hands.filter(h=>!h.grab).map(h=>[TX+h.pts[8][0]*S,TY+h.pts[8][1]*S]),
-   on=helmBtn.classList.contains('show')&&performance.now()>dwellCool&&pts.some(([x,y])=>x>r.left-10&&x<r.right+10&&y>r.top-10&&y<r.bottom+10);
-  helmDwell=on?helmDwell+dt:Math.max(0,helmDwell-dt*2);helmBtn.classList.toggle('hover',on);helmBtn.style.setProperty('--p',Math.min(1,helmDwell/.9).toFixed(3));
-  if(helmDwell>=.9){helmDwell=0;dwellCool=performance.now()+1500;helmToggle()}}
+   on=viewBtn.classList.contains('show')&&performance.now()>dwellCool&&pts.some(([x,y])=>x>r.left-10&&x<r.right+10&&y>r.top-10&&y<r.bottom+10);
+  viewDwell=on?viewDwell+dt:Math.max(0,viewDwell-dt*2);viewBtn.classList.toggle('hover',on);viewBtn.style.setProperty('--p',Math.min(1,viewDwell/.9).toFixed(3));
+  if(viewDwell>=.9){viewDwell=0;dwellCool=performance.now()+1500;setView(!isFP())}}
  if(visP>0||flyP>0)return;   // 헬멧·비행 화면에 가려진 버튼은 손으로 눌리지 않게
  const tips=hands.filter(h=>!h.grab).map(h=>[TX+h.pts[8][0]*S,TY+h.pts[8][1]*S]);
  {const r=lookBtn.getBoundingClientRect(),on=performance.now()>dwellCool&&tips.some(([x,y])=>x>r.left-10&&x<r.right+10&&y>r.top-10&&y<r.bottom+10);
@@ -966,7 +974,7 @@ let bodyGone=0;
 function resetFit(){slim=0;slimG=null;wvStamp=-1;helmFit={k:1,top:.86,w:[HT.slice(),HT.slice()],stamp:maskStamp}}   // 새 몸 모양이 들어온 뒤부터 다시 잼
 function setSuitOn(on){
  if(on===suitOn)return;
- if(!on)setArms(false);   // 슈트를 벗으면 다음에는 다시 접힌 채로
+ if(!on){setArms(false);viewFP=false;setVisor(false)}   // 슈트를 벗으면 갈고리는 접고 3인칭으로
  suitOn=on;if(on){helmOff=false;if(suitKind!==suit){suitP=0;helmR=0}suitKind=suit;bayEnd=0;hudLit=false;if(suitP===0){beastSec=-1;grow=0;ironFired.clear();reactorLit=false;sweepT0=0;weaveSec=-1;doomSec=-1;wvStamp=-1;resetFit()}}
  selfie.classList.toggle('suited',on);
  if(on){suitSound(suitKind);
@@ -1085,7 +1093,7 @@ const beast=()=>suitKind==='thanos'||suitKind==='hulk';
 const suitT=()=>suitKind==='thanos'?TITAN_T:suitKind==='hulk'?HULK_T:suitKind==='iron'?IRON_T:suitKind==='doom'?DOOM_T:SPIDER_T;
 function drawSelfie(now,dt){
  blinkStep(now,dt);
- helmR=Math.max(0,Math.min(1,helmR+(helmOff?dt:-dt)/.9));helmUI();
+ helmR=Math.max(0,Math.min(1,helmR+(helmOff?dt:-dt)/.9));viewUI();
  armsP=Math.max(0,Math.min(1,armsP+(armsOn&&suitOn&&suitKind==='spider'&&suitP>=1?dt:-dt*1.8)));
  {const open=suitOn&&suitKind==='iron'&&suitP>=1,was=wingP;wingP=Math.max(0,Math.min(1,wingP+(open?dt/1.1:-dt*2.2)));
   if(open&&was===0&&wingP>0){tone(160,.6,'sawtooth',.05,520);noise(.5,'bandpass',900,2600,.09,1,1.2)}}
@@ -2255,7 +2263,7 @@ function hudStatic(q,f){   // 안 움직이는 유리판은 투명한 층에 한
  hset(q,f,f.R);
  glass(q,()=>{q.beginPath();q.ellipse(1340,196,168,156,-.18,0,tau)},1172,40,336,312);
  slab(q,1196,388,306,262);htext(q,'VOICE COMMAND',1222,416,12,BL.hi,'left',700);
- (suit==='spider'?['계산기 열어','거미줄 스윙','헬멧 켜','클로드한테 …','거울 꺼']:['계산기 열어','날아','헬멧 켜','클로드한테 …','거울 꺼']).forEach((s,i)=>{const y=452+i*42;hexIcon(q,1232,y,9);htext(q,`"${BL.call}, ${s}"`,1250,y,14,BL.txt,'left')});
+ (suit==='spider'?['계산기 열어','거미줄 스윙','1인칭','클로드한테 …','거울 꺼']:['계산기 열어','날아','1인칭','클로드한테 …','거울 꺼']).forEach((s,i)=>{const y=452+i*42;hexIcon(q,1232,y,9);htext(q,`"${BL.call}, ${s}"`,1250,y,14,BL.txt,'left')});
  slab(q,1262,668,240,112,10);htext(q,'SIGNAL',1282,686,11,BL.sub,'left',700);
  for(const [x,y,r] of [[1184,676,11],[1216,708,7],[1188,742,9]])hexIcon(q,x,y,r);
  // 가운데 위: 안내 띠, 가운데 아래: 반원 레이더
@@ -2418,7 +2426,7 @@ function drawTeal(q,now,t){
  htext(q,hm,1040,120,32,TC.txt,'center',300);
  // 음성 명령 목록 (오른쪽 정렬)
  htext(q,'VOICE COMMAND',1290,66,13,TC.txt,'right',700);
- [`"${TC.call}, 계산기 열어"`,...(suit==='iron'||suit==='spider'?[suit==='spider'?'"거미줄 스윙"':'"날아" · "유니빔"','"헬멧 켜"']:['"메모장 열어"','"한국어로 말해줘"']),'"클로드한테 …"',suit==='thanos'?'"핑거 스냅"':suit==='doom'?'"헐크 모드"':'"변신"',`"${suit==='iron'?'스파이더맨':'아이언맨'} 모드"`].forEach((v,i)=>{htext(q,v,1290,104+i*36,14,i===0?TC.txt:TC.sub,'right',i===0?700:400);q.fillStyle=ink(.17);q.fillRect(1180,122+i*36,110,1)});
+ [`"${TC.call}, 계산기 열어"`,...(suit==='iron'||suit==='spider'?[suit==='spider'?'"거미줄 스윙"':'"날아" · "유니빔"','"1인칭"']:['"메모장 열어"','"한국어로 말해줘"']),'"클로드한테 …"',suit==='thanos'?'"핑거 스냅"':suit==='doom'?'"헐크 모드"':'"변신"',`"${suit==='iron'?'스파이더맨':'아이언맨'} 모드"`].forEach((v,i)=>{htext(q,v,1290,104+i*36,14,i===0?TC.txt:TC.sub,'right',i===0?700:400);q.fillStyle=ink(.17);q.fillRect(1180,122+i*36,110,1)});
  for(let i=0;i<4;i++){q.fillStyle=i<=Math.floor(t)%4?TC.hi:ink(.3);q.fillRect(1192+i*30,322,14,14)}
  // 마이크: 목소리에 따라 뻗는 막대
  if(now-waveT>50){waveT=now;wave48.push(Math.max(0,micRaw));wave48.shift()}
@@ -2584,7 +2592,7 @@ function suitHud(t){   // 평소: 큰 고리 + 고리를 따라 늘어선 부위
  if(k<.5||H<800)return;   // 이름 띠는 설계도가 나올 때만 (낮은 창에서는 안내 띠와 겹침)
  const ny=y+196;c.strokeStyle=TC.hi;c.lineWidth=2;c.beginPath();for(const s of [-1,1]){c.moveTo(x+s*250,ny+12);c.lineTo(x+s*168,ny+12);c.lineTo(x+s*150,ny-6)}c.stroke();
  c.font='italic 700 22px "Segoe UI"';c.textAlign='center';c.textBaseline='middle';c.fillStyle=TC.txt;c.fillText(`${TC.name} SYSTEMS`,x,ny+2);
- htext(c,suit==='iron'||suit==='spider'?`"${TC.call}, ${suit==='spider'?'거미줄 스윙':'날아'}"  ·  "헬멧 켜"  ·  ${suit==='iron'?'"유니빔"  ·  ':''}"클로드한테 …"  ·  "화면 바꿔"`:`"${TC.call}, 계산기 열어"  ·  "메모장 열어"  ·  "클로드한테 …"  ·  "화면 바꿔"`,x,ny+28,12,TC.sub);
+ htext(c,suit==='iron'||suit==='spider'?`"${TC.call}, ${suit==='spider'?'거미줄 스윙':'날아'}"  ·  "1인칭"  ·  ${suit==='iron'?'"유니빔"  ·  ':''}"클로드한테 …"  ·  "화면 바꿔"`:`"${TC.call}, 계산기 열어"  ·  "메모장 열어"  ·  "클로드한테 …"  ·  "화면 바꿔"`,x,ny+28,12,TC.sub);
 }
 function reactor(x,y,r,t,al){   // 코어 = 손으로 잡을 수 있는 원자로 (슈트 색)
  c.globalCompositeOperation='source-over';c.globalAlpha=al;
@@ -2858,7 +2866,7 @@ function setFly(on){
  visShown=true;setVisor(false);
  if(suitOn&&suitKind===suit&&suitP>=1)startFly();else{if(!suitOn||suitKind!==suit)setSuitOn(true);flyPend=performance.now()+30000}   // 슈트가 없으면 먼저 입고 나서 출발
  return true}
-function startFly(){flyPend=0;if(flyOn)return;flyOn=true;flyT=0;flyAlt=0;flyHum=0;flyBase=null;bodySeen=performance.now();lastBody=body;flyPov=visOn;if(visOn)setVisor(false);city=null;webAt=null;swingN=-1;noise(1.8,'bandpass',260,2400,.22,1,1.1);tone(60,1.5,'sawtooth',.1,260);flash=Math.max(flash,.3);flashCol=suit==='spider'?'#ffd0d6':'#d8f8ff'}
+function startFly(){flyPend=0;if(flyOn)return;flyOn=true;flyT=0;flyAlt=0;flyHum=0;flyBase=null;bodySeen=performance.now();lastBody=body;flyPov=viewFP||visOn;if(visOn){viewFP=true;setVisor(false)}city=null;webAt=null;swingN=-1;noise(1.8,'bandpass',260,2400,.22,1,1.1);tone(60,1.5,'sawtooth',.1,260);flash=Math.max(flash,.3);flashCol=suit==='spider'?'#ffd0d6':'#d8f8ff'}
 function newTower(t,z,spider){
  const side=Math.random()<.5?-1:1;
  t.x=spider?side*rnd(1.5,11):rnd(-17,17);t.z=z;t.w=rnd(.5,1.5);t.d=rnd(.5,1.6);t.h=spider?rnd(1.2,5.2):Math.random()<.08?rnd(2,3.1):rnd(.25,1.6);
@@ -2949,7 +2957,7 @@ function skyStep(now,dt){
  if(flyPend){if(!flyOk()||!suitOn||now>flyPend)flyPend=0;else if(suitP>=1&&suitKind===suit){visShown=true;startFly()}}
  if(flyOn&&(!suitOn||!flyOk()||flyT>FLY_SEC))setFly(false);
  const was=flyP;flyP=flyOn?Math.min(1,flyP+dt/.8):Math.max(0,flyP-dt/.8);
- if(!flyP){if(was){skyC.style.display='none';document.body.classList.remove('sky');flyMap=null;if(suitOn&&flyOk())smash(...toDesign(W/2,H*.8),suit==='spider'?'rgba(255,190,200,.95)':'rgba(205,246,255,.95)',suit==='spider'?'#ffd0d6':'#d8f8ff',.55)}return}
+ if(!flyP){if(was){skyC.style.display='none';document.body.classList.remove('sky');flyMap=null;if(suitOn&&flyOk())smash(...toDesign(W/2,H*.8),suit==='spider'?'rgba(255,190,200,.95)':'rgba(205,246,255,.95)',suit==='spider'?'#ffd0d6':'#d8f8ff',.55);if(viewFP&&suitOn&&visOk())setVisor(true)}return}
  if(!was){skyC.style.display='block';document.body.classList.add('sky')}
  if(skyC.width!==W||skyC.height!==H){skyC.width=W;skyC.height=H}
  const spider=suit==='spider';if(!city)skyInit(spider);
@@ -3010,12 +3018,12 @@ function skyStep(now,dt){
  if(spider){const n=Math.floor(phase);if(n!==swingN){swingN=n;const d=n%2?-1:1;webAt=[W*(.5+d*rnd(.3,.44)),HH*rnd(.02,.16),d];thwip();splatSound()}}
  if(body){lastBody=body;bodySeen=now}
  if(flyPov)helmOff=false;
- const pov=flyPov||now-bodySeen>1500;   // 자리를 비우면(몸이 안 보이면) 1인칭으로
+ const pov=flyPov,lost=now-bodySeen>1500;   // 시점은 저절로 바꾸지 않음 (몸을 놓치면 마지막 자세로)
  if(pov)povFly(q,u,HH,t,spider,cx,hor,F,camH,phase);
  else{
  // 나
  drawMan(vw,vh);
- const B=body||(now-bodySeen<600?lastBody:null),bx=B?B.chest[0]:vw/2,sc=HH*.76/vh*(.9+.1*lift),bob=Math.sin(t*2.3)*7*u+(spider?-Math.abs(swing)*26*u:0),px=W/2+flyYaw*W*.1+(spider?swing*W*.07:0),py=H-INSET*.4+HH*.45*(1-lift)+bob+HH*(1-flyP)*.2;
+ const B=body||lastBody,bx=B?B.chest[0]:vw/2,sc=HH*.76/vh*(.9+.1*lift),bob=Math.sin(t*2.3)*7*u+(spider?-Math.abs(swing)*26*u:0),px=W/2+flyYaw*W*.1+(spider?swing*W*.07:0),py=H-INSET*.4+HH*.45*(1-lift)+bob+HH*(1-flyP)*.2;
  const ang=flyRoll*.55+(spider?-swing*.1:0),ca=Math.cos(ang),sa=Math.sin(ang);
  flyK=sc;flyMap=(x,y)=>{const dx=(x-bx)*sc,dy=(y-vh)*sc;return [px+dx*ca-dy*sa,py+dx*sa+dy*ca]};
  // 화면 왼쪽(-1)·오른쪽(+1) 팔: 카메라에 팔꿈치가 보이면 진짜 팔, 안 보이면 슈트 팔을 그려 줌
@@ -3051,7 +3059,7 @@ function skyStep(now,dt){
  read(W*.08,'left','속도',Math.round(speed*(spider?32:128)*lift),'km/h');
  read(W*.86,'right','고도',Math.round(camH*(spider?48:260)),'m');
  q.textAlign='center';q.globalAlpha=flyP*.85;q.fillStyle=C;q.font=`600 ${Math.round(14*u)}px "Segoe UI","Malgun Gothic"`;
- q.fillText((spider?'KAREN · 웹 스윙 · '+(swingN+1)+'번째 거미줄':'J.A.R.V.I.S. · 비행 중')+(pov?' · 1인칭':''),W/2,34*u+10);q.globalAlpha=flyP*.6;q.fillText('고개를 돌리면 방향, 들거나 숙이면 높이 · '+(flyPov?'"헬멧 꺼"(I) = 내 모습':pov?'몸이 안 보여서 1인칭':'"헬멧 켜"(I) = 1인칭')+' · "착륙"(F)',W/2,34*u+10+22*u);
+ q.fillText((spider?'KAREN · 웹 스윙 · '+(swingN+1)+'번째 거미줄':'J.A.R.V.I.S. · 비행 중')+(pov?' · 1인칭':''),W/2,34*u+10);q.globalAlpha=flyP*.6;q.fillText('고개를 돌리면 방향, 들거나 숙이면 높이 · '+(flyPov?'"3인칭"(I) = 내 모습':lost?'몸이 안 보여요 · "1인칭"(I)으로 바꿀 수 있어요':'"1인칭"(I) = 눈으로 보기')+' · "착륙"(F)',W/2,34*u+10+22*u);
  {const left=cl01(1-flyT/FLY_SEC);q.globalAlpha=flyP*.5;q.fillStyle=acc;q.fillRect(W/2-90*u,34*u+22+22*u,180*u*left,3)}
  if(!flyOn){q.strokeStyle=C;for(let i=0;i<3;i++){const k=cl01((1-flyP)*1.4-i*.15);if(k<=0||k>=1)continue;q.globalAlpha=(1-k);q.lineWidth=14*(1-k)+1;q.beginPath();q.ellipse(W/2,HH*.96,W*.6*k,HH*.12*k,0,0,tau);q.stroke()}}   // 착지 충격파
  q.textAlign='left';q.globalAlpha=1;
@@ -3279,8 +3287,12 @@ async function command(text){
  if(!forClaude&&/(헬멧|헬맷|마스크)\s*(을|를|좀|도|은|는)?\s*(벗|열어|열기|열자|빼|해제|써|쓰|씌|닫|착용|장착|내려)|(helmet|mask) (on|off|open|close)|(take off|put on) (the |my )?(helmet|mask)/i.test(text)){
   const off=/벗|열어|열기|열자|빼|해제|(helmet|mask) (off|open)|take off/i.test(text),ok=setHelmet(!off),sp=suit==='spider',n=sp?'마스크':'헬멧';$you.className='';$you.textContent='“'+text+'”';
   await speak(!ok?'아이언맨이나 스파이더맨 슈트를 입었을 때 돼요.':off?n+(sp?'를':'을')+' 벗었어요.':n+(sp?'를':'을')+' 씁니다.',!ok?'You need the Iron Man or Spider-Man suit for that.':off?(sp?'Mask off, Spidey.':'Helmet off, sir.'):(sp?'Mask on, Spidey.':'Helmet on, sir.'));idleStatus();return}
- if(!forClaude&&/헬멧\s*(을|좀)?\s*(안|속|시점|화면|뷰|켜|꺼|보여)|1\s*인칭|일인칭|마스크\s*시점|helmet view|first.?person/i.test(text)){const on=!/꺼|끄|닫|나가|벗|없|off|close|exit/i.test(text),viewing=visOn||(flyOn&&flyPov),ok=!on&&!viewing?setHelmet(false):flyOn?(flyPov=on,true):setVisor(on);$you.className='';$you.textContent='“'+text+'”';
-  await speak(!ok?'아이언맨, 스파이더맨, 둠 모드에서 볼 수 있어요.':on?(suit==='spider'?'마스크 시점으로 바꿨어요.':suit==='doom'?'둠의 눈으로 보라.':'헬멧 시점을 켰습니다.'):viewing?'원래 화면으로 돌아왔어요.':suit==='spider'?'마스크를 벗었어요.':'헬멧을 벗었어요.',!ok?'That view needs Iron Man, Spider-Man or Doom mode, sir.':on?(suit==='spider'?'Mask view is on, Spidey.':suit==='doom'?'Behold, through the eyes of Doom.':'Helmet view is on, sir.'):viewing?'Back to the main screen.':'Helmet off.',suit==='doom'?{doom:true}:{});idleStatus();return}
+ if(!forClaude&&/헬멧\s*(을|좀)?\s*(안|속|시점|화면|뷰|켜|꺼|보여)|[13]\s*인칭|[일삼]인칭|마스크\s*시점|시점\s*(을|좀)?\s*(바꿔|바꾸|바꿀|전환)|helmet view|(first|third).?person/i.test(text)){
+  const last=re=>Math.max(-1,...[...text.matchAll(re)].map(m=>m.index)),p1=last(/1\s*인칭|일인칭|first.?person/gi),p3=last(/3\s*인칭|삼인칭|third.?person/gi);   // 둘 다 말하면 뒤에 한 말
+  const viewing=isFP(),off=/꺼|끄|닫|나가|벗|없|off|close|exit/i.test(text),on=p1>=0||p3>=0?(p3>p1?false:!off):/시점\s*(을|좀)?\s*(바|전환)/.test(text)?!viewing:!off;
+  const bare=!on&&!viewing&&p1<0&&p3<0&&/헬멧|마스크|helmet/i.test(text),ok=bare?setHelmet(false):setView(on)||!on;$you.className='';$you.textContent='“'+text+'”';
+  await speak(!ok?'아이언맨, 스파이더맨, 둠 모드에서 볼 수 있어요.':on?'1인칭으로 바꿨어요.':bare?(suit==='spider'?'마스크를 벗었어요.':'헬멧을 벗었어요.'):viewing?'3인칭으로 바꿨어요.':'지금 3인칭이에요.',
+   !ok?'That view needs Iron Man, Spider-Man or Doom mode, sir.':on?(suit==='spider'?'First person, Spidey.':suit==='doom'?'Behold, through the eyes of Doom.':'First person view, sir.'):bare?'Helmet off.':viewing?'Third person view.':'Already in third person.',suit==='doom'?{doom:true}:{});idleStatus();return}
  if(!forClaude&&(/화면\s*(을|좀)?\s*(바꿔|바꾸|바꿀|전환)|청록|계기판|설계도|switch screen|change screen/i.test(text))){const l=/청록|계기판|설계도/.test(text)?'teal':isTeal()?'ar':'teal';$you.className='';$you.textContent='“'+text+'”';
   setLook(l);await speak(l==='teal'?'설계도 계기판 화면입니다.':'원래 화면입니다.',l==='teal'?'Blueprint dashboard, sir.':'Classic view, sir.');idleStatus();return}
  if(!forClaude&&(suit==='spider'&&/갈고리|거미\s*(다리|팔)|spider\s*(arm|leg)/i.test(text))){const on=!/꺼|끄|끌|접|넣|없|숨|off|retract|hide/i.test(text);setArms(on);$you.className='';$you.textContent='“'+text+'”';
@@ -3374,7 +3386,7 @@ function startSpeech(){
 async function quit(){try{await fetch('/exit',{method:'POST',headers:{'X-Jarvis-Token':TOKEN}})}catch{}window.close()}
 // 키보드(시험용): Esc 종료 · C 셀카 · B 폭발 · S 핑거 스냅 · M 모드 바꾸기 · U 슈트 · K 둠 열쇠 · L 왼손/오른손 바꾸기 · W 거미줄(가운데에서)
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();audio().resume();
- if(e.key==='Escape')quit();if(clAsks.length&&(e.code==='KeyY'||e.code==='KeyN')){if(!e.repeat)clAnswer(e.code==='KeyY');return}if(k==='v')setMirror(!mirrorOn);if(k==='i'){visShown=true;if(flyOn)flyPov=!flyPov;else{if(flyPend)setFly(false);setVisor(!visOn)}}if(k==='f')setFly(!(flyOn||flyPend));if(k==='h')flipLook();if(k==='o'&&!e.repeat)helmToggle();if(k==='c')selfie.style.display=selfie.style.display==='none'?'':'none';if(k==='b')explode();if(k==='g'&&suit==='spider')setArms(!armsOn);
+ if(e.key==='Escape')quit();if(clAsks.length&&(e.code==='KeyY'||e.code==='KeyN')){if(!e.repeat)clAnswer(e.code==='KeyY');return}if(k==='v')setMirror(!mirrorOn);if(k==='i'){visShown=true;setView(!isFP())}if(k==='f')setFly(!(flyOn||flyPend));if(k==='h')flipLook();if(k==='o'&&!e.repeat)helmToggle();if(k==='c')selfie.style.display=selfie.style.display==='none'?'':'none';if(k==='b')explode();if(k==='g'&&suit==='spider')setArms(!armsOn);
  if(k==='s')doSnap(true);if(k==='m')setSuit(SUITS[(SUITS.indexOf(suit)+1)%SUITS.length],true);if(k==='u')setSuitOn(!suitOn);if(k==='k'&&doomScene()&&!doom.seq){doom.key.state='turned';doom.key.rot=Math.PI/2;startDoomSeq()}
  if(k==='l'){swapHands=!swapHands;localStorage.setItem('jarvis-swap',swapHands?'1':'0');setReply(swapHands?'왼손·오른손 인식을 바꿨어요':'왼손·오른손 인식을 원래대로','')}
  if(k==='w'&&suit==='spider'){const a=Math.random()*tau,fake={id:-1,pts:Array(21).fill(0).map(()=>[HX,DH-40])};fake.pts[9]=[HX+Math.cos(a)*40,DH-40-Math.abs(Math.sin(a))*40];shootWeb(fake);const w=webs[webs.length-1];if(w){w.hid=-2;w.test=true}}});
@@ -3401,7 +3413,7 @@ if(TEST)window.J={
  state:()=>({lag:Math.round(performance.now()-FT),paused,suit,suitOn,suitP,stage:suitStage,sp:{...SP},vis:visTimes,vf:vidFrames,busy,speaking,mu:Math.round(muteUntil-performance.now()),au:Math.round(awaitUntil-performance.now()),you:$you.textContent,status:$status.textContent,micoff:document.body.classList.contains('micoff'),doomA,seq:!!doom.seq,key:doom.key.state,hands:hands.length,body:!!body,bay:selfie.classList.contains('bay'),glove:+gloveP().toFixed(2),snap:snap?{e:+((FT-snap.t0)/1000).toFixed(2),cards:snap.cards.map(c=>c.start),ci:snap.ci,coreAsh:snap.coreAsh.length,ash:ash.length,core:core.mode}:null}),
   blink(l,r,f){lidTest=l==null?null:[l,r==null?l:r];if(f!=null)lidFx=[f,f]},
   lm:fn=>{testHands=null;handLM={detectForVideo:fn}},cr:()=>cracks.length,   // 가짜 손 인식 결과를 진짜 처리 과정에 넣기
-  rawBlink(v){rawTest=v},roar:()=>roar(),roarT:()=>+roarT.toFixed(2),uni:()=>uniBeam(),uniT:()=>+uniT.toFixed(2),sense:()=>senseStart(),senseT:()=>+senseT.toFixed(2),fly:on=>setFly(on),helmet:on=>setHelmet(on),helm:()=>[helmOff,+helmR.toFixed(2)],design:(x,y)=>toDesign(x,y),chest:()=>body&&[body.chest[0],body.chest[1],body.sw,body.vis,body.seen],face:v=>{for(const i of [0,2,5])pose[i].v=v},nobody:()=>{pose=null},pov:on=>{flyPov=!!on},fs:()=>[+flyP.toFixed(2),+flyT.toFixed(1),flyOn],visor:(on,sec)=>setVisor(on,sec),vis:()=>+visP.toFixed(2),claude:m=>claudeUI(m),heard:t=>heard(t),lids:()=>lids.map(v=>+v.toFixed(2)),arms:()=>[armsOn,+armsP.toFixed(2)],say:t=>command(t),
+  rawBlink(v){rawTest=v},roar:()=>roar(),roarT:()=>+roarT.toFixed(2),uni:()=>uniBeam(),uniT:()=>+uniT.toFixed(2),sense:()=>senseStart(),senseT:()=>+senseT.toFixed(2),fly:on=>setFly(on),helmet:on=>setHelmet(on),view:fp=>setView(fp),fp:()=>[isFP(),viewFP,visOn,flyOn,flyPov],v2s:(x,y)=>vidToScreen(x,y),helm:()=>[helmOff,+helmR.toFixed(2)],design:(x,y)=>toDesign(x,y),chest:()=>body&&[body.chest[0],body.chest[1],body.sw,body.vis,body.seen],face:v=>{for(const i of [0,2,5])pose[i].v=v},nobody:()=>{pose=null},pov:on=>{flyPov=!!on},fs:()=>[+flyP.toFixed(2),+flyT.toFixed(1),flyOn],visor:(on,sec)=>setVisor(on,sec),vis:()=>+visP.toFixed(2),claude:m=>claudeUI(m),heard:t=>heard(t),lids:()=>lids.map(v=>+v.toFixed(2)),arms:()=>[armsOn,+armsP.toFixed(2)],say:t=>command(t),
  big(){selfie.style.cssText="position:fixed;left:0;top:0;width:1200px;height:900px;z-index:99"}};
 function makeTestHand({x,y,s,left,rot=0,cam}){
  const T=[[0,0],[.28,-.12],[.48,-.3],[.62,-.48],[.74,-.62],[.22,-.62],[.26,-.92],[.28,-1.1],[.3,-1.26],[.02,-.66],[.02,-1],[.02,-1.2],[.02,-1.38],[-.17,-.62],[-.2,-.92],[-.22,-1.1],[-.24,-1.24],[-.33,-.54],[-.4,-.76],[-.44,-.9],[-.47,-1.02]];

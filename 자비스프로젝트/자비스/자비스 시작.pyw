@@ -26,8 +26,12 @@ if ctypes.windll.kernel32.GetLastError() == 183: sys.exit()
 
 desktop.restore_icons()   # 지난번에 비정상 종료돼서 아이콘이 숨겨진 채라면 되살리기
 def start_server():
-    return subprocess.Popen(['node', 'server.js', str(MY_PID)], cwd=HERE, creationflags=NOWIN,
-                            env={**os.environ, 'JARVIS_LAUNCHER_TOKEN': TOKEN})
+    try:
+        return subprocess.Popen(['node', 'server.js', str(MY_PID)], cwd=HERE, creationflags=NOWIN,
+                                env={**os.environ, 'JARVIS_LAUNCHER_TOKEN': TOKEN})
+    except FileNotFoundError:   # Node.js 가 없는 컴퓨터: 파이썬 서버가 대신함 (Claude 대화만 빠짐. 예전엔 여기서 말없이 꺼졌음)
+        import server as light
+        return light.start(TOKEN)
 server = start_server()
 srv = dict(n=0, last=0.0, next=0.0)   # 서버를 다시 켠 횟수·시각 (서버가 꺼졌을 때)
 
@@ -130,7 +134,7 @@ def launch():
     bottom = max(0, sh - desktop.work_area()[3])         # 작업표시줄 높이 (자막이 가리지 않게)
     def done(r):
         if not r or not r.get('ok'): fail('배경화면을 켜지 못했어요. 잠시 후 다시 당겨 주세요.'); return
-        st['pid'], st['deadline'] = r['pid'], time.time() + 15
+        st['pid'], st['deadline'] = r['pid'], time.time() + 30   # 느린 컴퓨터는 처음 켤 때 오래 걸림
         try_attach()
     call(f'/launch?bottom={bottom}', done)
 

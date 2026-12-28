@@ -54,6 +54,17 @@ add |= {'jarvis/' + f: os.path.join(JARVIS, f) for f in ('desktop.py', 'server.p
 add |= {'jarvis/heroes/' + f: os.path.join(JARVIS, 'heroes', f) for f in sorted(os.listdir(os.path.join(JARVIS, 'heroes'))) if f.endswith(('.jpg', '.md'))}
 for name, src in add.items(): files[TOP + 'files/' + name] = open(src, 'rb').read()
 
+# ---------- 짧은 주소 …/QUEST-TRACK-2/jarvis/ ----------
+# 다운로드 페이지를 한 벌 더 만들어 둠. <base> 덕분에 받는 파일·그림·링크는 download 폴더 것을 그대로 씀
+page = open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
+mark = '<meta charset="utf-8">\n'
+assert mark in page
+short = os.path.join(os.path.dirname(ROOT), 'jarvis')
+os.makedirs(short, exist_ok=True)
+with open(os.path.join(short, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
+    f.write(page.replace(mark, mark + '<!-- 만들기.py 가 만든 복사본이에요. 고칠 때는 자비스프로젝트/download/index.html 을 고쳐요 -->\n'
+                                      '<base href="../자비스프로젝트/download/">\n', 1))
+
 with zipfile.ZipFile(OUT, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
     for name in sorted(files): z.writestr(name, files[name])
 print(f'jarvis-desktop.zip 을 만들었어요 ({len(files)}개 파일, {os.path.getsize(OUT) / 1048576:.1f} MB)')
